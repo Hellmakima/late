@@ -25,24 +25,24 @@ No of days to generate tasks for = 30 => 1-1000
 
 _Each of these entries are blueprints for tasks to be created. if time comes, objects are created_
 
-id
-name
-desc
-is_active
-repeat JSON
-deleted [to be removed]
-generated_upto datetime [do not create any instances before this time]
+- id
+- name
+- desc
+- is_active
+- repeat 
+- deleted 
+- generated_upto datetime
 
 ## task_instances
 
 _Each of these entries are tasks to be done. if done, marked so_
 
-id [to be removed]
-class_id
-state [0,1,2]
-time datetime
-deleted
-modified Bool
+- id 
+- class_id
+- state [0,1,2]
+- time datetime
+- deleted
+- modified Bool
 
 ---
 
@@ -109,7 +109,11 @@ _same as google task_
 ```json
 {
 	"start": "2026-06-06 20:05:16.389438", // used as first instance
-  "frequency_days": 7,
+  "interval": [ // frequency in days
+  	null,
+  	7,
+  	1
+  ],
   "weekdays": [ // one of these
   	null,
   	["mon", "wed", "fri"],
