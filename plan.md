@@ -29,15 +29,14 @@ _Each of these entries are blueprints for tasks to be created. if time comes, ob
 - name
 - desc
 - is_active
-- repeat 
-- deleted 
+- repeat
 - generated_upto datetime
 
 ## task_instances
 
 _Each of these entries are tasks to be done. if done, marked so_
 
-- id 
+- id
 - class_id
 - state [0,1,2]
 - time datetime
@@ -48,7 +47,7 @@ _Each of these entries are tasks to be done. if done, marked so_
 
 # features that will be added later to consider
 
-- colors, 
+- colors,
 - reminders
 	- optional reminders
 	- separate timed reminders (with offset of completely diff cycle)
@@ -109,11 +108,16 @@ _same as google task_
 ```json
 {
 	"start": "2026-06-06 20:05:16.389438", // used as first instance
-  "interval": [ // frequency in days
-  	null,
+  "interval": [
   	7,
-  	1
+  	1, // ...
   ],
+  "frequency": [ // one of these
+    "daily",
+    "weekly",
+    "monthly",
+	"yearly",
+  ],  // every {interval} {frequency}
   "weekdays": [ // one of these
   	null,
   	["mon", "wed", "fri"],

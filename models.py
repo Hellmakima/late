@@ -16,14 +16,11 @@ class EndTime(BaseModel):
 
 
 RepeatEnd = EndCount | EndTime
-Weekday = Literal[
-    "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"
-]
 
 
 class RepeatConfig(BaseModel):
     start: datetime
-    interval: int | None
+    interval: int
     frequency: (
         Literal[
             "day",
@@ -31,9 +28,8 @@ class RepeatConfig(BaseModel):
             "month",
             "year",
         ]
-        | None
     )
-    weekdays: list[Weekday] | None
+    weekdays: list[int] | None
     monthly: Literal["date", "day"] | None
     end: RepeatEnd | None
 
@@ -47,15 +43,25 @@ class RepeatConfig(BaseModel):
     @field_validator("start")
     @classmethod
     def validate_start(cls, v):
-        if v <= datetime.now():
-            raise ValueError("start must be in the future")
+        now = datetime.now()
+        if v <= now:
+                raise ValueError("start must be in the future")
+        return v
+
+    @field_validator("weekdays")
+    @classmethod
+    def validate_weekdays(cls, v):
+        if v is None:
+            return v
+        for day in v:
+            if day < 0 or day > 6:
+                raise ValueError("weekdays must be between 0 and 6")
+        v = list(set(v))
+        v.sort()
         return v
 
     @model_validator(mode="after")
     def validate_rules(self):
-        if (self.frequency is None) != (self.weekdays is None):
-            raise ValueError("frequency and weekdays must both be set or both be None")
-
         if self.frequency == "week":
             if not self.weekdays:
                 raise ValueError("weekly frequency requires weekdays")
@@ -74,12 +80,15 @@ class RepeatConfig(BaseModel):
 
 
 class TaskTemplate(BaseModel):
+    '''
+    generated_upto is None only on Template creation.
+    '''
     id: int
     name: str
     desc: str | None
     is_active: bool
     repeat: RepeatConfig
-    generated_upto: datetime
+    generated_upto: datetime | None
 
 
 class TaskState(int, Enum):
