@@ -28,9 +28,9 @@ _Each of these entries are blueprints for tasks to be created. if time comes, ob
 - id
 - name
 - desc
+- generated_upto
 - is_active
 - repeat
-- generated_upto datetime
 
 ## task_instances
 
@@ -116,7 +116,7 @@ _same as google task_
     "daily",
     "weekly",
     "monthly",
-	"yearly",
+    "yearly",
   ],  // every {interval} {frequency}
   "weekdays": [ // one of these
   	null,
