@@ -30,56 +30,47 @@ def get_next_weekday(current: int, allowed: list[int]) -> int:
     raise ValueError("no valid weekday")
 
 
-def generate_next_time(last_generated_time: datetime, repeat: RepeatConfig) -> datetime:
+def generate_next_time(from_time: datetime, repeat: RepeatConfig) -> datetime:
     if repeat.frequency == "day":
-        return last_generated_time + timedelta(days=1)
+        return from_time + timedelta(days=1)
     elif repeat.frequency == "week" and repeat.weekdays:
-        current = last_generated_time.weekday()
+        current = from_time.weekday()
         next_day = get_next_weekday(current, repeat.weekdays)
 
         delta = (next_day - current) % 7 or 7
-        return last_generated_time + timedelta(days=delta)
+        return from_time + timedelta(days=delta)
     elif repeat.frequency == "month":
         if repeat.monthly == "date":
-            year = last_generated_time.year
-            month = last_generated_time.month + repeat.interval
+            year = from_time.year
+            month = from_time.month + repeat.interval
 
             year += (month - 1) // 12
             month = (month - 1) % 12 + 1
-            return safe_replace_month(last_generated_time, year, month)
+            return safe_replace_month(from_time, year, month)
         elif repeat.monthly == "day":
             # find what day it is e.g. Monday
             # find what count it is e.g. second Monday
             # find next instance e.g. next month second Monday
-            # pass
-            day = last_generated_time.weekday()
-            occurrence = (last_generated_time.day - 1) // 7 + 1
-            new_month = (last_generated_time.month + 1) % 13
-            if new_month == 13:
-                new_month = 1
-            new = last_generated_time.replace(
-                day=1 + (occurrence - 1) * 7, month=new_month
-            )
-            for i in range(8):
-                if new.weekday() == day:
-                    break
-                new += timedelta(days=1)
+            day = from_time.weekday()
+            occurrence = (from_time.day - 1) // 7  # +1
+            total_months = from_time.month + repeat.interval
+            new_year = from_time.year + (total_months - 1) // 12
+            new_month = (total_months - 1) % 12 + 1
+            new = from_time.replace(year=new_year, month=new_month, day=1)
+            new += timedelta(days=(occurrence) * 7)
+            days_to_add = (day - new.weekday()) % 7
+            new += timedelta(days=days_to_add)
             return new
     elif repeat.frequency == "year":
-        year = last_generated_time.year + repeat.interval
-        return last_generated_time.replace(year=year)
+        year = from_time.year + repeat.interval
+        return from_time.replace(year=year)
     else:
         raise ValueError("invalid frequency")
 
 
-# def get_last_unmodified_generation_time(template_id) -> datetime:
-#     pass  # TODO: use DB query
-#     return datetime.now()
-
-
 def get_count(template_id) -> int:
     pass  # TODO: getch from DB
-    return 1
+    return 0
 
 
 def generate_tasks(t: TaskTemplate) -> List[TaskInstance]:
@@ -87,40 +78,16 @@ def generate_tasks(t: TaskTemplate) -> List[TaskInstance]:
     lookahead_end_time = now + timedelta(days=settings["lookahead_days"])
     if not t.is_active:
         return []
-    last_generated_time = t.generated_upto or t.repeat.start
+    cursor = t.generated_upto or t.repeat.start
 
     tasks: List[TaskInstance] = []
-    instance_count = get_count(t)
-    # start = t.repeat.start
-    if not t.generated_upto and t.repeat.start > now:
-        tasks.append(
-            TaskInstance(
-                id = uuid.uuid4().int,
-                template_id = t.id,
-                time = t.repeat.start,
-                state = TaskState.PENDING,
-                modified = False,
-                deleted = False
-            )
-        )
-    while True:
-        if t.repeat.end:
-            if isinstance(t.repeat.end, EndCount):
-                if instance_count >= t.repeat.end.value:
-                    break
-            elif isinstance(t.repeat.end, EndTime):
-                if last_generated_time > t.repeat.end.value:
-                    break
-        last_generated_time = generate_next_time(last_generated_time, t.repeat)
-
-        if last_generated_time > lookahead_end_time:
-            break
-
+    instance_count = get_count(t.id)
+    if not t.generated_upto:
         tasks.append(
             TaskInstance(
                 id=uuid.uuid4().int,
                 template_id=t.id,
-                time=last_generated_time,
+                time=t.repeat.start,
                 state=TaskState.PENDING,
                 modified=False,
                 deleted=False,
@@ -128,6 +95,33 @@ def generate_tasks(t: TaskTemplate) -> List[TaskInstance]:
         )
         instance_count += 1
 
+    while True:
+        if t.repeat.end and isinstance(t.repeat.end, EndCount):
+            if instance_count >= t.repeat.end.value:
+                break
+
+        next_time = generate_next_time(cursor, t.repeat)
+
+        if t.repeat.end and isinstance(t.repeat.end, EndTime):
+            if next_time > t.repeat.end.value:
+                break
+
+        if next_time > lookahead_end_time:
+            break
+
+        tasks.append(
+            TaskInstance(
+                id=uuid.uuid4().int,
+                template_id=t.id,
+                time=next_time,
+                state=TaskState.PENDING,
+                modified=False,
+                deleted=False,
+            )
+        )
+        instance_count += 1
+        cursor = next_time
+
     # TODO: do this after successful insertion of Instances
-    t.generated_upto = last_generated_time
+    t.generated_upto = cursor
     return tasks
