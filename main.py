@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from models import EndCount, RepeatConfig, TaskTemplate
+from models import EndCount, RepeatConfig, TaskTemplate, Week
 from utils import generate_tasks
 
 r = RepeatConfig(
@@ -8,8 +8,8 @@ r = RepeatConfig(
     interval=1,
     frequency="month",
     weekdays=None,
-    monthly="day",
-    end=EndCount(type="count", value=3),
+    monthly_mode=Week.LASTWEEK,
+    end=EndCount(type="count", value=30),
 )
 
 t = TaskTemplate(

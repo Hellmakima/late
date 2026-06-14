@@ -10,10 +10,12 @@ from models import (
     TaskInstance,
     TaskState,
     TaskTemplate,
+    Week,
 )
 
 
 def safe_replace_month(dt: datetime, year: int, month: int) -> datetime:
+    # puts 28/29/30 if date is absent in given month
     last_day = calendar.monthrange(year, month)[1]
     day = min(dt.day, last_day)
     return dt.replace(year=year, month=month, day=day)
@@ -40,27 +42,37 @@ def generate_next_time(from_time: datetime, repeat: RepeatConfig) -> datetime:
         delta = (next_day - current) % 7 or 7
         return from_time + timedelta(days=delta)
     elif repeat.frequency == "month":
-        if repeat.monthly == "date":
+        if repeat.monthly_mode == "date":
             year = from_time.year
             month = from_time.month + repeat.interval
 
             year += (month - 1) // 12
             month = (month - 1) % 12 + 1
             return safe_replace_month(from_time, year, month)
-        elif repeat.monthly == "day":
-            # find what day it is e.g. Monday
-            # find what count it is e.g. second Monday
-            # find next instance e.g. next month second Monday
+        elif isinstance(repeat.monthly_mode, Week):
             day = from_time.weekday()
-            occurrence = (from_time.day - 1) // 7  # +1
             total_months = from_time.month + repeat.interval
             new_year = from_time.year + (total_months - 1) // 12
             new_month = (total_months - 1) % 12 + 1
             new = from_time.replace(year=new_year, month=new_month, day=1)
+            occurrence = repeat.monthly_mode
+
+            if occurrence == Week.LASTWEEK:
+                last_day = calendar.monthrange(new_year, new_month)[1]
+                new = from_time.replace(
+                    year=new_year,
+                    month=new_month,
+                    day=last_day,
+                )
+                # move backwards to desired weekday
+                days_back = (new.weekday() - day) % 7
+                return new - timedelta(days=days_back)
+
             new += timedelta(days=(occurrence) * 7)
             days_to_add = (day - new.weekday()) % 7
             new += timedelta(days=days_to_add)
             return new
+
     elif repeat.frequency == "year":
         year = from_time.year + repeat.interval
         return from_time.replace(year=year)
@@ -74,26 +86,32 @@ def get_count(template_id) -> int:
 
 
 def generate_tasks(t: TaskTemplate) -> List[TaskInstance]:
-    now = datetime.now()
-    lookahead_end_time = now + timedelta(days=settings["lookahead_days"])
     if not t.is_active:
         return []
-    cursor = t.generated_upto or t.repeat.start
+
+    now = datetime.now()
+    lookahead_end_time = now + timedelta(days=settings["lookahead_days"])
+    start = t.repeat.start
 
     tasks: List[TaskInstance] = []
     instance_count = get_count(t.id)
+
     if not t.generated_upto:
+        # Create first Instances
         tasks.append(
             TaskInstance(
                 id=uuid.uuid4().int,
                 template_id=t.id,
-                time=t.repeat.start,
+                time=start,
                 state=TaskState.PENDING,
                 modified=False,
                 deleted=False,
             )
         )
         instance_count += 1
+        t.generated_upto = start
+
+    cursor = t.generated_upto
 
     while True:
         if t.repeat.end and isinstance(t.repeat.end, EndCount):

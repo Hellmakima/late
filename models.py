@@ -16,7 +16,12 @@ class EndTime(BaseModel):
 
 
 RepeatEnd = EndCount | EndTime
-
+class Week(int, Enum):
+    WEEK1 = 0
+    WEEK2 = 1
+    WEEK3 = 2
+    WEEK4 = 3
+    LASTWEEK = -1
 
 class RepeatConfig(BaseModel):
     start: datetime
@@ -28,7 +33,7 @@ class RepeatConfig(BaseModel):
         "year",
     ]
     weekdays: list[int] | None
-    monthly: Literal["date", "day"] | None
+    monthly_mode: Literal["date"] | Week | None
     end: RepeatEnd | None
 
     @field_validator("interval")
@@ -60,19 +65,17 @@ class RepeatConfig(BaseModel):
 
     @model_validator(mode="after")
     def validate_rules(self):
-        if self.frequency == "week":
-            if not self.weekdays:
-                raise ValueError("weekly frequency requires weekdays")
-
-        if self.frequency == "month":
-            if self.monthly is None:
-                raise ValueError("monthly frequency requires monthly mode")
+        if self.frequency == "week" and self.weekdays is None:
+            raise ValueError("weekly frequency requires weekdays")
 
         if self.frequency != "week" and self.weekdays:
             raise ValueError("weekdays only allowed for weekly frequency")
 
-        if self.frequency != "month" and self.monthly:
-            raise ValueError("monthly only allowed for monthly frequency")
+        if self.frequency == "month" and self.monthly_mode is None:
+            raise ValueError("monthly frequency requires monthly mode")
+
+        if self.frequency != "month" and self.monthly_mode:
+            raise ValueError("monthly_mode only allowed for monthly frequency")
 
         return self
 

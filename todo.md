@@ -1,2 +1,2 @@
-handle repeat for nth week monthly
-<!--write generator (init) for RepeatConfig and TaskTemplate-->
+set up databse
+calculate Week number when initializing
