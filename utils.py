@@ -1,5 +1,5 @@
 import calendar
-import uuid
+import random
 from datetime import datetime, timedelta
 from typing import List
 
@@ -21,6 +21,13 @@ def safe_replace_month(dt: datetime, year: int, month: int) -> datetime:
     return dt.replace(year=year, month=month, day=day)
 
 
+def safe_replace_year(dt: datetime, year: int) -> datetime:
+    # Keeps Feb 29 recurrences valid by falling back to Feb 28 on non-leap years.
+    if dt.month == 2 and dt.day == 29 and not calendar.isleap(year):
+        return dt.replace(year=year, day=28)
+    return dt.replace(year=year)
+
+
 settings = {"lookahead_days": 300}
 
 
@@ -34,7 +41,7 @@ def get_next_weekday(current: int, allowed: list[int]) -> int:
 
 def generate_next_time(from_time: datetime, repeat: RepeatConfig) -> datetime:
     if repeat.frequency == "day":
-        return from_time + timedelta(days=1)
+        return from_time + timedelta(days=repeat.interval)
     elif repeat.frequency == "week" and repeat.weekdays:
         current = from_time.weekday()
         next_day = get_next_weekday(current, repeat.weekdays)
@@ -75,14 +82,19 @@ def generate_next_time(from_time: datetime, repeat: RepeatConfig) -> datetime:
 
     elif repeat.frequency == "year":
         year = from_time.year + repeat.interval
-        return from_time.replace(year=year)
-    else:
-        raise ValueError("invalid frequency")
+        return safe_replace_year(from_time, year)
+
+    raise ValueError("invalid frequency")
 
 
 def get_count(template_id) -> int:
-    pass  # TODO: getch from DB
-    return 0
+    from db import get_instance_count
+
+    return get_instance_count(template_id)
+
+
+def _new_task_instance_id() -> int:
+    return random.getrandbits(63)
 
 
 def generate_tasks(t: TaskTemplate) -> List[TaskInstance]:
@@ -100,7 +112,7 @@ def generate_tasks(t: TaskTemplate) -> List[TaskInstance]:
         # Create first Instances
         tasks.append(
             TaskInstance(
-                id=uuid.uuid4().int,
+                id=_new_task_instance_id(),
                 template_id=t.id,
                 time=start,
                 state=TaskState.PENDING,
@@ -129,7 +141,7 @@ def generate_tasks(t: TaskTemplate) -> List[TaskInstance]:
 
         tasks.append(
             TaskInstance(
-                id=uuid.uuid4().int,
+                id=_new_task_instance_id(),
                 template_id=t.id,
                 time=next_time,
                 state=TaskState.PENDING,
