@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, field_validator, model_validator
 
+from sqlmodel import JSON, Column, Field, Relationship, SQLModel, TypeDecorator
+
 
 class EndCount(BaseModel):
     type: Literal["count"]
@@ -16,12 +18,15 @@ class EndTime(BaseModel):
 
 
 RepeatEnd = EndCount | EndTime
+
+
 class Week(int, Enum):
     WEEK1 = 0
     WEEK2 = 1
     WEEK3 = 2
     WEEK4 = 3
     LASTWEEK = -1
+
 
 class RepeatConfig(BaseModel):
     start: datetime
@@ -80,17 +85,40 @@ class RepeatConfig(BaseModel):
         return self
 
 
-class TaskTemplate(BaseModel):
+class RepeatConfigType(TypeDecorator):
+    impl = JSON
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        # Python -> SQLite
+        if value is None:
+            return None
+
+        if isinstance(value, RepeatConfig):
+            return value.model_dump(mode="json")
+
+        raise TypeError(f"Expected RepeatConfig, got {type(value)}")
+
+    def process_result_value(self, value, dialect):
+        # SQLite -> Python
+        if value is None:
+            return None
+
+        return RepeatConfig.model_validate(value)
+
+
+class TaskTemplate(SQLModel, table=True):
     """
     generated_upto is None only on Template creation.
     """
 
-    id: int
+    id: int = Field(default=None, primary_key=True)
     name: str
-    desc: str | None
+    desc: str | None = None
     is_active: bool
-    repeat: RepeatConfig
-    generated_upto: datetime | None
+    repeat: RepeatConfig = Field(sa_column=Column(RepeatConfigType))
+    generated_upto: datetime | None = None
+    instances: list["TaskInstance"] = Relationship(back_populates="template")
 
 
 class TaskState(int, Enum):
@@ -100,10 +128,11 @@ class TaskState(int, Enum):
     EXCELLED = 3
 
 
-class TaskInstance(BaseModel):
-    id: int
-    template_id: int
+class TaskInstance(SQLModel, table=True):
+    id: int = Field(primary_key=True)
+    template_id: int = Field(foreign_key="tasktemplate.id")
     time: datetime
     state: TaskState
     modified: bool
     deleted: bool
+    template: TaskTemplate = Relationship(back_populates="instances")
