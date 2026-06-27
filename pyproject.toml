@@ -8,4 +8,10 @@ dependencies = [
     "pydantic>=2.13.4",
     "questionary>=2.1.1",
     "sqlmodel>=0.0.38",
+    "typer>=0.26.7",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
 ]

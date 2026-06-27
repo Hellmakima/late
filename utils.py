@@ -1,5 +1,5 @@
 import calendar
-import random
+from random import getrandbits
 from datetime import datetime, timedelta
 from typing import List
 
@@ -14,10 +14,17 @@ from models import (
 )
 
 
-def safe_replace_month(dt: datetime, year: int, month: int) -> datetime:
+class Settings:
+    lookahead_days = 30
+
+
+settings = Settings()
+
+
+def safe_replace_month(dt: datetime, year: int, month: int, start_date: int) -> datetime:
     # puts 28/29/30 if date is absent in given month
     last_day = calendar.monthrange(year, month)[1]
-    day = min(dt.day, last_day)
+    day = min(start_date, last_day)
     return dt.replace(year=year, month=month, day=day)
 
 
@@ -26,9 +33,6 @@ def safe_replace_year(dt: datetime, year: int) -> datetime:
     if dt.month == 2 and dt.day == 29 and not calendar.isleap(year):
         return dt.replace(year=year, day=28)
     return dt.replace(year=year)
-
-
-settings = {"lookahead_days": 300}
 
 
 def get_next_weekday(current: int, allowed: list[int]) -> int:
@@ -49,6 +53,8 @@ def generate_next_time(from_time: datetime, repeat: RepeatConfig) -> datetime:
             next_day = get_next_weekday(current, repeat.weekdays)
 
             delta = (next_day - current) % 7 or 7
+            if current > next_day:
+                delta += (repeat.interval - 1) * 7
             return from_time + timedelta(days=delta)
         case "month":
             if repeat.monthly_mode == "date":
@@ -57,7 +63,7 @@ def generate_next_time(from_time: datetime, repeat: RepeatConfig) -> datetime:
 
                 year += (month - 1) // 12
                 month = (month - 1) % 12 + 1
-                return safe_replace_month(from_time, year, month)
+                return safe_replace_month(from_time, year, month, repeat.start.day)
             elif isinstance(repeat.monthly_mode, Week):
                 day = from_time.weekday()
                 total_months = from_time.month + repeat.interval
@@ -94,7 +100,7 @@ def get_count(template_id) -> int:
 
 
 def _new_task_instance_id() -> int:
-    return random.getrandbits(63)
+    return getrandbits(63)
 
 
 def generate_tasks(t: TaskTemplate) -> List[TaskInstance]:
@@ -102,7 +108,7 @@ def generate_tasks(t: TaskTemplate) -> List[TaskInstance]:
         return []
 
     now = datetime.now()
-    lookahead_end_time = now + timedelta(days=settings["lookahead_days"])
+    lookahead_end_time = now + timedelta(days=settings.lookahead_days)
     start = t.repeat.start
 
     tasks: List[TaskInstance] = []

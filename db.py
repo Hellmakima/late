@@ -20,11 +20,11 @@ def get_instances(id: int) -> Iterable[TaskInstance]:
         tasks = session.exec(statement)
         return tasks
 
+
 def get_instance_count(id: int) -> int:
     with Session(engine) as session:
         statement = select(func.count(col(TaskInstance.id))).where(
-            TaskInstance.template_id == id,
-            TaskInstance.deleted == False
+            TaskInstance.template_id == id, not TaskInstance.deleted
         )
         return int(session.exec(statement).one())
 
