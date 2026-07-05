@@ -1,11 +1,33 @@
 from typing import Iterable
 
 from sqlmodel import Session, SQLModel, col, create_engine, delete, func, select
-
+from sqlalchemy import event
 from models import TaskInstance, TaskTemplate
 
 engine = create_engine("sqlite:///database.db")
+@event.listens_for(engine, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
 SQLModel.metadata.create_all(engine)
+
+"""
+# DB queries
+
+| Query        | Template | Instance |
+| ------------ | -------- | -------- |
+| select 1     | no       | no       |
+| select all   | yes      | yes      |
+| select where | no       | no       |
+| insert 1     | yes      | no       |
+| insert many  | yes      | yes      |
+| update 1     | yes      | yes      |
+| update many  | no       | yes      |
+| delete 1     | yes      | yes      |
+| delete many  | no       | yes      |
+| count (*)    | no       | yes      |
+"""
 
 
 # Task Templates
@@ -53,6 +75,7 @@ def delete_template(id: int):
         session.commit()
 
 
+# Task Instance
 def get_instances(id: int) -> Iterable[TaskInstance]:
     with Session(engine) as session:
         statement = select(TaskInstance).where(TaskInstance.template_id == id)
@@ -66,13 +89,17 @@ def insert_instances(t: Iterable[TaskInstance]):
         session.commit()
 
 
-def update_instance(id: int, t: TaskInstance):
-    # TODO: check if exists
+def update_instance(t: TaskInstance):
+    print(t.id)
     with Session(engine) as session:
-        stmt = delete(TaskTemplate).where(TaskTemplate.id == id)  # type: ignore[arg-type]
-        session.exec(stmt)
-
-        session.add(t)
+        # stmt = delete(TaskTemplate).where(TaskTemplate.id == id)  # type: ignore[arg-type]
+        stmt = select(TaskInstance).where(TaskInstance.id == t.id)
+        result = session.exec(stmt)
+        task = result.one()
+        task.modified = True
+        task.deleted = t.deleted
+        task.state = t.state
+        session.add(task)
         session.commit()
 
 

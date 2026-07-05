@@ -1,6 +1,6 @@
 import calendar
-from random import getrandbits
 from datetime import datetime, timedelta
+from random import getrandbits
 from typing import List
 
 from models import (
@@ -21,7 +21,9 @@ class Settings:
 settings = Settings()
 
 
-def safe_replace_month(dt: datetime, year: int, month: int, start_date: int) -> datetime:
+def safe_replace_month(
+    dt: datetime, year: int, month: int, start_date: int
+) -> datetime:
     # puts 28/29/30 if date is absent in given month
     last_day = calendar.monthrange(year, month)[1]
     day = min(start_date, last_day)

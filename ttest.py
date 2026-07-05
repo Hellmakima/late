@@ -1,10 +1,13 @@
+# Temporary tests
+# ruff: noqa: F401
 from datetime import datetime
 
-from db import update_template
+from db import insert_instances, insert_template, update_instance, update_template
 from models import EndCount, RepeatConfig, TaskTemplate
+from utils import generate_tasks
 
 t = TaskTemplate(
-    id=1,
+    id=101,
     name="test",
     is_active=True,
     generated_upto=None,
@@ -17,4 +20,12 @@ t = TaskTemplate(
         end=EndCount(type="count", value=8),
     ),
 )
-update_template(2, t)
+l = generate_tasks(t)
+print(l)
+a = l[0].model_copy()
+insert_template(t)
+insert_instances(l)
+# update_template(2, t)
+# print(l)
+print(a)
+update_instance(a)
