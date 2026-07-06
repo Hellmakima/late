@@ -48,13 +48,13 @@ class RepeatConfig(BaseModel):
             raise ValueError("interval must be > 0")
         return v
 
-    @field_validator("start")
-    @classmethod
-    def validate_start(cls, v):
-        now = datetime.now()
-        if v <= now:
-            raise ValueError("start must be in the future")
-        return v
+    # @field_validator("start")
+    # @classmethod
+    # def validate_start(cls, v):
+    #     now = datetime.now()
+    #     if v <= now:
+    #         raise ValueError("start must be in the future")
+    #     return v
 
     @field_validator("weekdays")
     @classmethod
