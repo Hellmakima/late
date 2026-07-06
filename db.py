@@ -1,15 +1,20 @@
 from typing import Iterable
 
-from sqlmodel import Session, SQLModel, col, create_engine, delete, func, select
 from sqlalchemy import event
+from sqlmodel import Session, SQLModel, col, create_engine, delete, func, select
+
 from models import TaskInstance, TaskTemplate
 
 engine = create_engine("sqlite:///database.db")
+
+
 @event.listens_for(engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
+
+
 SQLModel.metadata.create_all(engine)
 
 """
@@ -34,7 +39,7 @@ SQLModel.metadata.create_all(engine)
 def get_all_templates() -> Iterable[TaskTemplate]:
     with Session(engine) as session:
         statement = select(TaskTemplate)
-        templates = session.exec(statement)
+        templates = session.exec(statement).all()
         return templates
 
 
@@ -79,7 +84,7 @@ def delete_template(id: int):
 def get_instances(id: int) -> Iterable[TaskInstance]:
     with Session(engine) as session:
         statement = select(TaskInstance).where(TaskInstance.template_id == id)
-        tasks = session.exec(statement)
+        tasks = session.exec(statement).all()
         return tasks
 
 
