@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://unpkg.com/htmx.org@2.0.7"></script>
+    <!-- <link rel="stylesheet" href="static/styles.css" /> -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/daisyui@5"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Late</title>
+  </head>
+  <body>
+    <h1>Late</h1>
+    <!-- <p>Lock the fuck in.</p>
+    <p>Get your shit together.</p> -->
+    <div class="overflow-x-auto" id="tasks">
+      {% if tasks %}
+      <table class="table table-zebra">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Due</th>
+            <th>Actions</th>
+            <th>Reschedule</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for task in tasks %}
+          <tr>
+            <td>{{ task.name }}</td>
+            <td>{{ task.next_occurrence }}</td>
+            <td>
+              <button
+                hx-post="/tasks/{{ task.id }}/reschedule"
+                hx-target="#tasks"
+                class="btn btn-primary btn-sm"
+              >
+                Reschedule
+              </button>
+            </td>
+            <td>
+              <button
+                hx-post="/tasks/{{ task.id }}/done"
+                hx-target="#tasks"
+                class="btn btn-error btn-sm"
+              >
+                Delete
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="alert alert-success">
+        <span>You have no tasks left 🥳</span>
+      </div>
+      {% endif %}
+    </div>
+  </body>
+</html>

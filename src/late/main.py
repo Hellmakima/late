@@ -1,8 +1,6 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
-
+from late.routers import ui
 app = FastAPI()
 
-
-@app.get("/")
-async def root():
-    return {"message": "Hello World"}
+app.include_router(ui.router)

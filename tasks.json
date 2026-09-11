@@ -1,0 +1,19 @@
+{
+    "tasks": [
+        {
+            "name": "Shukr",
+            "frequency": "day",
+            "interval": 1,
+            "start": "2003-09-06 07:00",
+            "end": null
+        },
+        {
+            "name": "Drink Tea",    
+            "is_active": false,
+            "frequency": "day",
+            "interval": 1,
+            "start": "2026-01-01 07:00",
+            "end": null
+        }
+    ]
+}
