@@ -1,7 +1,7 @@
 <div
 class="overflow-y-auto border border-gray-200 rounded-lg shadow-md" id="tasks"
 >
-  {% if tasks %}        
+  {% if tasks %}
     <table class="table table-zebra" id="tasks">
       <tbody>
         {% for task in tasks %}
@@ -16,6 +16,14 @@ class="overflow-y-auto border border-gray-200 rounded-lg shadow-md" id="tasks"
               <i data-lucide="rotate-ccw"></i>
             </button>
           </td>
+          <td>
+            <button
+              hx-post="/{{ task.id }}/discard"
+              hx-target="#tasks"
+              class="btn btn-error btn-sm bg-red-400 p-2 rounded-lg text-white"
+            >
+              <i data-lucide="x"></i>
+            </button>
           <td>
             <button
               hx-post="/{{ task.id }}/done"
