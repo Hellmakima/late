@@ -147,24 +147,24 @@ def save_tasks(tasks: dict[int, Task]) -> None:
         data["schedules"].append(schedule)
 
     # remove useless data
-    import re
+    # import re
 
-    """
-    .*: 0,$\n
-    .*: null,$\n
-    .*"is_active": true,$\n
-    .*"id".*$\n
-    .*"expiry".*$\n
-    """
+    # """
+    # .*: 0,$\n
+    # .*: null,$\n
+    # .*"is_active": true,$\n
+    # .*"id".*$\n
+    # .*"expiry".*$\n
+    # """
     data_json = json.dumps(data, indent=2, default=str)
-    text = re.sub(r'(.*"complete_count": 0,)$\n', r"", data_json, flags=re.MULTILINE)
-    text = re.sub(r"(.*: null,)$\n", r"", text, flags=re.MULTILINE)
-    text = re.sub(r'(.*"is_active": true,)$\n', r"", text, flags=re.MULTILINE)
-    text = re.sub(r'(.*"id".*$\n)', r"", text, flags=re.MULTILINE)
-    text = re.sub(r'(.*"expiry".*$\n)', r"", text, flags=re.MULTILINE)
+    # text = re.sub(r'(.*"complete_count": 0,)$\n', r"", data_json, flags=re.MULTILINE)
+    # text = re.sub(r"(.*: null,)$\n", r"", text, flags=re.MULTILINE)
+    # text = re.sub(r'(.*"is_active": true,)$\n', r"", text, flags=re.MULTILINE)
+    # text = re.sub(r'(.*"id".*$\n)', r"", text, flags=re.MULTILINE)
+    # text = re.sub(r'(.*"expiry".*$\n)', r"", text, flags=re.MULTILINE)
 
     with open("tasks2.json", "w", encoding="utf-8") as f:
-        f.write(text)
+        f.write(data_json)
 
 
 if __name__ == "__main__":
