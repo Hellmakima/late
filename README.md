@@ -11,6 +11,12 @@ uv sync
 uv run fastapi src/late/main.py
 ```
 
+Or run with uvicorn directly:
+
+```bash
+uv run uvicorn src.late.main:app --reload
+```
+
 _For runnign on Termux, edit the pyproject.toml file to use this_
 This is due to pydantic compatibility issues.
 

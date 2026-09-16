@@ -9,8 +9,10 @@ import calendar
 
 from pydantic import BaseModel, field_validator, model_validator, Field
 
+
 def _new_task_instance_id() -> int:
     return getrandbits(9)
+
 
 class Settings(BaseModel):
     lookahead_days: int = 30
@@ -110,7 +112,7 @@ class Task(BaseModel):
             raise ValueError("monthly_mode only allowed for monthly frequency")
 
         return self
-    
+
     def model_post_init(self, __context):
         """initialize all the values for the task object"""
         now = datetime.now()
@@ -119,22 +121,20 @@ class Task(BaseModel):
             self.next_occurrence = self.expiry
             self.expiry = self.generate_next_time(self.expiry)
 
-
     def safe_replace_month(
-        self,dt: datetime, year: int, month: int, start_date: int
+        self, dt: datetime, year: int, month: int
     ) -> datetime:
         """puts 28/29/30 if date is absent in given month"""
+        start_date = self.start.day
         last_day = calendar.monthrange(year, month)[1]
         day = min(start_date, last_day)
         return dt.replace(year=year, month=month, day=day)
-
 
     def safe_replace_year(self, dt: datetime, year: int) -> datetime:
         """Keeps Feb 29 recurrences valid by falling back to Feb 28 on non-leap years."""
         if dt.month == 2 and dt.day == 29 and not calendar.isleap(year):
             return dt.replace(year=year, day=28)
         return dt.replace(year=year)
-    
 
     def get_next_weekday(self, current: int, allowed: list[int]) -> int:
         for i in range(1, 8):
@@ -142,7 +142,6 @@ class Task(BaseModel):
             if nxt in allowed:
                 return nxt
         raise ValueError("no valid weekday")
-
 
     def generate_next_time(self, from_time: datetime) -> datetime:
         match self.frequency:
@@ -164,7 +163,9 @@ class Task(BaseModel):
 
                     year += (month - 1) // 12
                     month = (month - 1) % 12 + 1
-                    return self.safe_replace_month(from_time, year, month, self.start.day)
+                    return self.safe_replace_month(
+                        from_time, year, month
+                    )
                 elif isinstance(self.monthly_mode, Week):
                     day = from_time.weekday()
                     total_months = from_time.month + self.interval
@@ -194,6 +195,6 @@ class Task(BaseModel):
                 return self.safe_replace_year(from_time, year)
 
     def mark_done(self):
-        self.next_occurrence = self.generate_next_time(self.expiry)
-        self.expiry = self.generate_next_time(self.next_occurrence)
+        self.next_occurrence = self.expiry
+        self.expiry = self.generate_next_time(self.expiry)
         self.complete_count += 1

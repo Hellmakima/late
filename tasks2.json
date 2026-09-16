@@ -1,0 +1,90 @@
+{
+  "schedules": [
+    {
+      "frequency": "day",
+      "interval": 1,
+      "tasks": [
+        {
+          "name": "Shukr",
+          "next_occurrence": "2026-09-17 07:00:00",
+          "complete_count": 1,
+          "start": "2003-09-06 07:00:00"
+        },
+        {
+          "name": "Drink Tea",
+          "is_active": false,
+          "next_occurrence": "2026-09-16 08:00:00",
+          "start": "2003-09-06 08:00:00"
+        },
+        {
+          "name": "Drink Coffee",
+          "next_occurrence": "2026-09-16 18:00:00",
+          "start": "2003-09-06 18:00:00"
+        }
+      ]
+    },
+    {
+      "frequency": "month",
+      "interval": 1,
+      "tasks": [
+        {
+          "name": "Hunt deers",
+          "next_occurrence": "2026-09-06 07:00:00",
+          "start": "2003-09-06 07:00:00"
+        },
+        {
+          "name": "Repeat",
+          "next_occurrence": "2026-10-06 07:00:00",
+          "complete_count": 1,
+          "start": "2003-10-06 07:00:00"
+        },
+        {
+          "name": "Repeat",
+          "next_occurrence": "2026-10-06 07:00:00",
+          "complete_count": 1,
+          "start": "2003-10-06 07:00:00"
+        },
+        {
+          "name": "Repeat",
+          "next_occurrence": "2026-10-06 07:00:00",
+          "complete_count": 1,
+          "start": "2003-10-06 07:00:00"
+        },
+        {
+          "name": "Repeat",
+          "next_occurrence": "2005-11-07 04:00:00",
+          "start": "2003-10-06 07:00:00"
+        },
+        {
+          "name": "Repeat this is a long name example like a really really lond",
+          "next_occurrence": "2026-10-06 07:00:00",
+          "complete_count": 1,
+          "start": "2003-10-06 07:00:00"
+        },
+        {
+          "name": "Repeat",
+          "next_occurrence": "2026-09-06 07:00:00",
+          "start": "2003-10-06 07:00:00"
+        },
+        {
+          "name": "Repeat inactive",
+          "desc": "this is an inactive task",
+          "is_active": false,
+          "next_occurrence": "2026-09-06 07:00:00",
+          "start": "2003-10-06 07:00:00"
+        },
+        {
+          "name": "Repeat",
+          "next_occurrence": "2026-09-06 07:00:00",
+          "start": "2003-10-06 07:00:00"
+        },
+        {
+          "name": "Repeat",
+          "next_occurrence": "2026-09-06 07:00:00",
+          "start": "2003-10-06 07:00:00"
+        }
+      ],
+      "monthly_mode": "date"
+    }
+  ]
+}

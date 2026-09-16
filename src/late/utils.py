@@ -17,8 +17,6 @@ from late.models import Task
 settings = Settings.load_settings_json("config.json")
 
 
-
-
 def generate_tasks(t: Task) -> List[Task]:
     if not t.is_active:
         return []
@@ -73,15 +71,14 @@ def generate_tasks(t: Task) -> List[Task]:
     return tasks
 
 
-
 def load_tasks() -> dict[int, Task]:
-    config = None
+    data = None
     with open("tasks.json", "r", encoding="utf-8") as f:
-        config = json.load(f)
+        data = json.load(f)
 
     tasks: dict[int, Task] = {}
 
-    for schedule in config.get("schedules", []):
+    for schedule in data.get("schedules", []):
         for task in schedule.get("tasks", []):
             task["frequency"] = schedule["frequency"]
             task["monthly_mode"] = schedule.get("monthly_mode", None)
@@ -95,6 +92,81 @@ def load_tasks() -> dict[int, Task]:
     return tasks
 
 
+from collections import defaultdict
+import json
+
+
+def save_tasks(tasks: dict[int, Task]) -> None:
+    schedules = defaultdict(list)
+
+    for task in tasks.values():
+        key = (
+            task.frequency,
+            task.monthly_mode,
+            tuple(task.weekdays or []),
+            task.interval,
+            task.end,
+        )
+
+        schedules[key].append(task)
+
+    data = {"schedules": []}
+
+    for (
+        frequency,
+        monthly_mode,
+        weekdays,
+        interval,
+        end,
+    ), grouped_tasks in schedules.items():
+        schedule = {
+            "frequency": frequency,
+            "interval": interval,
+            "end": end,
+            "tasks": [],
+        }
+
+        if monthly_mode is not None:
+            schedule["monthly_mode"] = monthly_mode
+
+        if weekdays:
+            schedule["weekdays"] = list(weekdays)
+
+        for task in grouped_tasks:
+            task_data = task.model_dump()
+
+            # remove schedule properties
+            task_data.pop("frequency", None)
+            task_data.pop("monthly_mode", None)
+            task_data.pop("weekdays", None)
+            task_data.pop("interval", None)
+            task_data.pop("end", None)
+
+            schedule["tasks"].append(task_data)
+
+        data["schedules"].append(schedule)
+
+    # remove useless data
+    import re
+
+    """
+    .*: 0,$\n
+    .*: null,$\n
+    .*"is_active": true,$\n
+    .*"id".*$\n
+    .*"expiry".*$\n
+    """
+    data_json = json.dumps(data, indent=2, default=str)
+    text = re.sub(r'(.*"complete_count": 0,)$\n', r"", data_json, flags=re.MULTILINE)
+    text = re.sub(r"(.*: null,)$\n", r"", text, flags=re.MULTILINE)
+    text = re.sub(r'(.*"is_active": true,)$\n', r"", text, flags=re.MULTILINE)
+    text = re.sub(r'(.*"id".*$\n)', r"", text, flags=re.MULTILINE)
+    text = re.sub(r'(.*"expiry".*$\n)', r"", text, flags=re.MULTILINE)
+
+    with open("tasks2.json", "w", encoding="utf-8") as f:
+        f.write(text)
+
+
 if __name__ == "__main__":
     print("main")
     tasks = load_tasks()
@@ -102,3 +174,4 @@ if __name__ == "__main__":
         print("No tasks loaded")
     for task in tasks.values():
         print(task.model_dump_json(indent=2))
+    save_tasks(tasks)
