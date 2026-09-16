@@ -116,10 +116,18 @@ class Task(BaseModel):
     def model_post_init(self, __context):
         """initialize all the values for the task object"""
         now = datetime.now()
-        self.expiry = self.generate_next_time(self.start)
-        while self.expiry < now:
-            self.next_occurrence = self.expiry
-            self.expiry = self.generate_next_time(self.expiry)
+        if self.frequency == "day" and self.interval == 1:
+            cursor = self.start
+            while cursor.replace(hour=23, minute=59, second=0, microsecond=0) < now:
+                cursor = cursor + timedelta(days=self.interval)
+            self.next_occurrence = cursor
+            self.expiry = cursor.replace(hour=23, minute=59, second=0, microsecond=0)
+        else:
+            self.next_occurrence = self.start
+            self.expiry = self.generate_next_time(self.start)
+            while self.expiry < now:
+                self.next_occurrence = self.expiry
+                self.expiry = self.generate_next_time(self.next_occurrence)
 
     def safe_replace_month(
         self, dt: datetime, year: int, month: int
@@ -194,7 +202,21 @@ class Task(BaseModel):
                 year = from_time.year + self.interval
                 return self.safe_replace_year(from_time, year)
 
+    def advance_schedule(self):
+        """advance to the next occurrence without counting it."""
+        if self.frequency == "day" and self.interval == 1:
+            # keep start's time-of-day so manual reschedules don't drift the schedule
+            next_date = self.next_occurrence.date() + timedelta(days=1)
+            self.next_occurrence = datetime.combine(
+                next_date, self.start.time()
+            )
+            self.expiry = self.next_occurrence.replace(
+                hour=23, minute=59, second=0, microsecond=0
+            )
+        else:
+            self.next_occurrence = self.expiry
+            self.expiry = self.generate_next_time(self.next_occurrence)
+
     def mark_done(self):
-        self.next_occurrence = self.expiry
-        self.expiry = self.generate_next_time(self.expiry)
+        self.advance_schedule()
         self.complete_count += 1

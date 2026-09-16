@@ -76,8 +76,7 @@ async def discard(task_id: int, request: Request) -> HTMLResponse:
     now = datetime.now()
     tasks: dict[int, Task] = request.app.state.tasks
     task = tasks[task_id]
-    task.next_occurrence = task.expiry
-    task.expiry = task.generate_next_time(task.expiry)
+    task.advance_schedule()
     save_tasks(tasks)
     tasks_list = [task for task in tasks.values() if task.next_occurrence < now and task.is_active]
     return templates.TemplateResponse(
