@@ -1,0 +1,31 @@
+<div
+  class="overflow-y-auto border border-gray-200 rounded-lg shadow-md"
+>
+  <table class="table table-zebra" id="tasks">
+    <tbody>
+      {% for task in tasks %}
+      <tr>
+        <td>{{ task.name }}</td>
+        <td>
+          <button
+            hx-post="/tasks/{{ task.id }}/reschedule"
+            hx-target="#tasks"
+            class="btn btn-primary btn-sm bg-blue-500 p-2 rounded-lg text-white"
+          >
+            <i data-lucide="rotate-ccw"></i>
+          </button>
+        </td>
+        <td>
+          <button
+            hx-post="/tasks/{{ task.id }}/done"
+            hx-target="#tasks"
+            class="btn btn-error btn-sm bg-green-500 p-2 rounded-lg text-white"
+          >
+            <i data-lucide="check"></i>
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

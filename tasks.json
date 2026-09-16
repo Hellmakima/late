@@ -1,18 +1,80 @@
 {
-    "tasks": [
+    "schedules": [
         {
-            "name": "Shukr",
+            "tasks":[
+                {
+                    "name": "Shukr",
+                    "start": "2003-09-06 07:00"
+                },
+                {
+                    "name":"Drink Tea",
+                    "start": "2003-09-06 08:00",
+                    "is_active": false
+                },
+                {
+                    "name":"Drink Coffee",
+                    "start": "2003-09-06 18:00"
+                }
+            ],
             "frequency": "day",
             "interval": 1,
-            "start": "2003-09-06 07:00",
+            "end": null
+        },
+        
+        {
+            "tasks":[
+                {
+                    "name": "Hunt deers",
+                    "start": "2003-09-06 07:00"
+                }
+            ],
+            "frequency": "month",
+            "monthly_mode": "date",
+            "interval": 1,
             "end": null
         },
         {
-            "name": "Drink Tea",    
-            "is_active": false,
-            "frequency": "day",
+            "tasks":[
+                {
+                    "name": "Repeat",
+                    "start": "2003-10-06 07:00"
+                },
+                {
+                    "name": "Repeat",
+                    "start": "2003-10-06 07:00"
+                },
+                {
+                    "name": "Repeat",
+                    "start": "2003-10-06 07:00"
+                },
+                {
+                    "name": "Repeat",
+                    "start": "2003-10-06 07:00"
+                },
+                {
+                    "name": "Repeat this is a long name example",
+                    "start": "2003-10-06 07:00"
+                },
+                {
+                    "name": "Repeat",
+                    "start": "2003-10-06 07:00"
+                },
+                {
+                    "name": "Repeat",
+                    "start": "2003-10-06 07:00"
+                },
+                {
+                    "name": "Repeat",
+                    "start": "2003-10-06 07:00"
+                },
+                {
+                    "name": "Repeat",
+                    "start": "2003-10-06 07:00"
+                }
+            ],
+            "frequency": "month",
+            "monthly_mode": "date",
             "interval": 1,
-            "start": "2026-01-01 07:00",
             "end": null
         }
     ]

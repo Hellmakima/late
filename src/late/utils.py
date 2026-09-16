@@ -92,12 +92,6 @@ def generate_next_time(from_time: datetime, t: Task) -> datetime:
             return safe_replace_year(from_time, year)
 
 
-# def get_count(template_id) -> int:
-#     from db import get_instance_count
-
-#     return get_instance_count(template_id)
-
-
 def _new_task_instance_id() -> int:
     return getrandbits(63)
 
@@ -161,8 +155,29 @@ from late.models import Task
 
 
 def load_tasks() -> list[Task]:
-    config = ""
+    config = None
     with open("tasks.json", "r", encoding="utf-8") as f:
         config = json.load(f)
 
-    return [Task.model_validate(task) for task in config.get("tasks", [])]
+    tasks: list[Task] = []
+
+    for schedule in config.get("schedules", []):
+        for task in schedule.get("tasks", []):
+            schedule["name"] = task["name"]
+            schedule["start"] = task["start"]
+            schedule["is_active"] = task.get("is_active", True)
+            schedule["id"] = _new_task_instance_id()
+            tasks.append(Task.model_validate(schedule))
+            schedule["name"] = None
+            schedule["start"] = None
+            schedule["is_active"] = None
+            schedule["id"] = None
+
+    return tasks
+    # need to iniciate these instances
+
+
+if __name__ == "__main__":
+    tasks = load_tasks()
+    for task in tasks:
+        print(task.model_dump_json(indent=2))

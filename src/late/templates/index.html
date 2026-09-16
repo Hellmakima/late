@@ -4,62 +4,36 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script src="https://unpkg.com/htmx.org@2.0.7"></script>
-    <!-- <link rel="stylesheet" href="static/styles.css" /> -->
     <link
       href="https://cdn.jsdelivr.net/npm/daisyui@5"
       rel="stylesheet"
       type="text/css"
     />
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <!-- <script src="https://unpkg.com"></script> -->
     <title>Late</title>
   </head>
   <body>
-    <h1>Late</h1>
-    <!-- <p>Lock the fuck in.</p>
-    <p>Get your shit together.</p> -->
-    <div class="overflow-x-auto" id="tasks">
-      {% if tasks %}
-      <table class="table table-zebra">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Due</th>
-            <th>Actions</th>
-            <th>Reschedule</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for task in tasks %}
-          <tr>
-            <td>{{ task.name }}</td>
-            <td>{{ task.next_occurrence }}</td>
-            <td>
-              <button
-                hx-post="/tasks/{{ task.id }}/reschedule"
-                hx-target="#tasks"
-                class="btn btn-primary btn-sm"
-              >
-                Reschedule
-              </button>
-            </td>
-            <td>
-              <button
-                hx-post="/tasks/{{ task.id }}/done"
-                hx-target="#tasks"
-                class="btn btn-error btn-sm"
-              >
-                Delete
-              </button>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      {% else %}
-      <div class="alert alert-success">
-        <span>You have no tasks left 🥳</span>
+
+    <h1
+      class="text-4xl font-extrabold text-center py-6 font-mono tracking-tight select-none"
+    >
+      <span class="inline-block text-[#E7151B] -rotate-6">L</span>
+      <span class="inline-block text-[#FFD900] rotate-3">A</span>
+      <span class="inline-block text-[#02A8E2] -rotate-4">T</span>
+      <span class="inline-block text-[#007640] rotate-5">E</span>
+    </h1>
+    <div class="overflow-x-auto h-[45vh]" id="tasks">
+      {% if tasks %} {% include "tasks_table.html" %} {% else %}
+      <div class="text-center font-mono bg-green-300 py-6">
+        <span>You have no tasks left for today!!!</span>
       </div>
       {% endif %}
     </div>
+    
+    <script>
+      lucide.createIcons();
+    </script>
   </body>
 </html>

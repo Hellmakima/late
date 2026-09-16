@@ -47,9 +47,9 @@ class SubTask(BaseModel):
 
 
 class Task(BaseModel):
-    id: str = "0"
-    name: str
-    desc: str | None = None
+    id: int
+    name: str = Field(max_length=255, min_length=1)
+    desc: str | None = Field(max_length=255, default=None)
     is_active: bool = True
     next_occurrence: datetime | None = None
     expiry: datetime | None = None
@@ -103,19 +103,3 @@ class Task(BaseModel):
             raise ValueError("monthly_mode only allowed for monthly frequency")
 
         return self
-
-
-if __name__ == "__main__":
-    import json
-
-    print(
-        json.dumps(
-            Task(
-                name="fuck wife",
-                frequency="day",
-                interval=1,
-                start="2003-09-06 07:00",
-            ).model_dump(),
-            indent=2,
-        )
-    )
