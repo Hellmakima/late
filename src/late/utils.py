@@ -74,32 +74,31 @@ def generate_tasks(t: Task) -> List[Task]:
 
 
 
-def load_tasks() -> list[Task]:
+def load_tasks() -> dict[int, Task]:
     config = None
     with open("tasks.json", "r", encoding="utf-8") as f:
         config = json.load(f)
 
-    tasks: list[Task] = []
+    tasks: dict[int, Task] = {}
 
     for schedule in config.get("schedules", []):
         for task in schedule.get("tasks", []):
-            # task.setdefault("id", _new_task_instance_id())
             task["frequency"] = schedule["frequency"]
             task["monthly_mode"] = schedule.get("monthly_mode", None)
             task["weekdays"] = schedule.get("weekdays", None)
             task["weekdays"] = schedule.get("weekdays", None)
             task["interval"] = schedule["interval"]
             task["end"] = schedule["end"]
-            tasks.append(Task.model_validate(task))
+            t = Task.model_validate(task)
+            tasks[t.id] = t
 
     return tasks
 
 
-# if __name__ == "__main__":
-#     print("main")
-#     tasks = load_tasks()
-#     tasks = initiate_tasks(tasks)
-#     if not tasks:
-#         print("No tasks loaded")
-#     for task in tasks:
-#         print(task.model_dump_json(indent=2))
+if __name__ == "__main__":
+    print("main")
+    tasks = load_tasks()
+    if not tasks:
+        print("No tasks loaded")
+    for task in tasks.values():
+        print(task.model_dump_json(indent=2))

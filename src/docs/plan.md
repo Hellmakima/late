@@ -17,3 +17,17 @@ a program stores last updated time and updates the due time.
 cli named td
 Helps manage tasks and todos
 for now, its all `uv python -c "import td; td.main()"` scripts and a fastapi, jango, htmx interface.
+
+## Techstack
+
+- FastAPI
+- Jinja
+- htmx
+- Tailwindcss
+- DaisyUI
+- Htmx
+
+All of FE is html, no css files and minimal inline js.
+Ignore Styling and CSS for now.
+
+There is no track of task completion history. all data is store in a single JSON file and in live memory.

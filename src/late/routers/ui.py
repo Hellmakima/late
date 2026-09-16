@@ -1,7 +1,7 @@
 from late.models import Task
-from fastapi import APIRouter
+from fastapi import APIRouter, Form
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse 
 from fastapi.requests import Request
 from fastapi.routing import APIRoute
 from datetime import datetime
@@ -13,7 +13,7 @@ router = APIRouter()
 @router.get("/")
 def index(request: Request) -> HTMLResponse:
     now = datetime.now()
-    tasks: list[Task] = request.app.state.tasks
+    tasks: list[Task] = request.app.state.tasks.values()
     tasks = [
         task for task in tasks if task.next_occurrence < now
     ]
@@ -24,13 +24,49 @@ def index(request: Request) -> HTMLResponse:
     )
 
 
-@router.get("/{task_id:int}/reschedule")
-def reschedule(task_id: int, request: Request, time: datetime) -> HTMLResponse:
-    task = request.app.state.tasks[task_id]
+@router.post("/{task_id:int}/reschedule")
+def reschedule(task_id: int, request: Request, 
+time: datetime = Form(...)) -> HTMLResponse:
+    now = datetime.now()
+    print(f"req {request}")
+    tasks: dict[int, Task] = request.app.state.tasks
+    task = tasks[task_id]
     task.next_occurrence = time
-    request.app.state.tasks[task_id] = task
+    tasks_list = [
+        task for task in tasks.values() if task.next_occurrence < now
+    ]
+    # request.app.state.tasks[task_id] = task
     return templates.TemplateResponse(
         request=request,
-        name="index.html",
-        context={"tasks": request.app.state.tasks},
+        name="tasks_table.html",
+        context={"tasks": tasks_list},
+    )
+
+@router.post("/{task_id:int}/done")
+def done(task_id: int, request: Request) -> HTMLResponse:
+    now = datetime.now()
+    tasks: dict[int, Task] = request.app.state.tasks
+    task = tasks[task_id]
+    # print(f"found task {task_id} {task.model_dump_json(indent=2)}")
+    task.mark_done()
+    tasks_list = [
+        task for task in tasks.values() if task.next_occurrence < now
+    ]
+    return templates.TemplateResponse(
+        request=request,
+        name="tasks_table.html",
+        context={"tasks": tasks_list},
+    )
+
+
+@router.post("/{task_id}/reschedule-form")
+def reschedule_form(task_id: int, request: Request) -> HTMLResponse:
+    task = request.app.state.tasks[task_id]
+    return templates.TemplateResponse(
+        request=request,
+        name="time_picker.html",
+        context={
+            "request": request,
+            "task": task,
+        },
     )

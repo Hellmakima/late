@@ -52,16 +52,19 @@
                     "start": "2003-10-06 07:00"
                 },
                 {
-                    "name": "Repeat this is a long name example",
+                    "name": "Repeat this is a long name example like a really really lond",
                     "start": "2003-10-06 07:00"
                 },
                 {
+                    "id": 1,
                     "name": "Repeat",
                     "start": "2003-10-06 07:00"
                 },
                 {
-                    "name": "Repeat",
-                    "start": "2003-10-06 07:00"
+                    "name": "Repeat inactive",
+                    "desc": "this is an inactive task",
+                    "start": "2003-10-06 07:00",
+                    "is_active": false
                 },
                 {
                     "name": "Repeat",

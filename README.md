@@ -23,3 +23,10 @@ dependencies = [
 extra-index-url = ["https://termux-user-repository.github.io/pypi/"]
 inedx-strategy = "unsafe-first-match"
 ```
+
+## Tech
+fastapi
+jinja
+htmx
+tailwindcss
+daisyui

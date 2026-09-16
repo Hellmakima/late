@@ -192,3 +192,8 @@ class Task(BaseModel):
             case "year":
                 year = from_time.year + self.interval
                 return self.safe_replace_year(from_time, year)
+
+    def mark_done(self):
+        self.next_occurrence = self.generate_next_time(self.expiry)
+        self.expiry = self.generate_next_time(self.next_occurrence)
+        self.complete_count += 1
