@@ -15,7 +15,7 @@ def index(request: Request) -> HTMLResponse:
     now = datetime.now()
     tasks: list[Task] = request.app.state.tasks
     tasks = [
-        task for task in tasks if task.next_occurrence and task.next_occurrence < now
+        task for task in tasks if task.next_occurrence < now
     ]
     return templates.TemplateResponse(
         request=request,
