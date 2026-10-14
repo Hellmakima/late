@@ -11,11 +11,21 @@ templates = Jinja2Templates(directory="src/late/templates")
 router = APIRouter()
 
 
+def format_tasks(app) -> list[Task]:
+    now = datetime.now()
+    tasks: dict[int, Task] = app.state.tasks
+
+    a = [
+        task for task in tasks.values() if task.next_occurrence < now and task.is_active
+    ]
+    a.sort(key=lambda a: a.next_occurrence)
+    return a
+
+
 @router.get("/")
 async def index(request: Request) -> HTMLResponse:
     now = datetime.now()
-    tasks: list[Task] = request.app.state.tasks.values()
-    tasks = [task for task in tasks if task.next_occurrence < now and task.is_active]
+    tasks: list[Task] = format_tasks(request.app)
     return templates.TemplateResponse(
         request=request,
         name="index.html",
@@ -25,15 +35,13 @@ async def index(request: Request) -> HTMLResponse:
 
 @router.post("/{task_id:int}/done")
 async def done(task_id: int, request: Request) -> HTMLResponse:
-    now = datetime.now()
     tasks: dict[int, Task] = request.app.state.tasks
     task = tasks[task_id]
     # print(f"found task {task_id} {task.model_dump_json(indent=2)}")
     task.mark_done()
     save_tasks(tasks)
-    tasks_list = [
-        task for task in tasks.values() if task.next_occurrence < now and task.is_active
-    ]
+    tasks_list = format_tasks(request.app)
+
     return templates.TemplateResponse(
         request=request,
         name="tasks_table.html",
@@ -48,9 +56,7 @@ async def discard(task_id: int, request: Request) -> HTMLResponse:
     task = tasks[task_id]
     task.advance_schedule()
     save_tasks(tasks)
-    tasks_list = [
-        task for task in tasks.values() if task.next_occurrence < now and task.is_active
-    ]
+    tasks_list = format_tasks(request.app)
     return templates.TemplateResponse(
         request=request,
         name="tasks_table.html",
