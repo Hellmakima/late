@@ -152,7 +152,13 @@ def save_tasks(tasks: dict[int, Task]) -> None:
             return {
                 k: remove_nulls(v)
                 for k, v in obj.items()
-                if v is not None
+                if not (
+                    v is None
+                    or ( k == "complete_count" and v == 0 )
+                    or ( k == "expiry" )
+                    or ( k == "is_active" and v == True )
+                    or ( k == "next_occurrence" )
+                )
             }
         elif isinstance(obj, list):
             return [remove_nulls(item) for item in obj]
