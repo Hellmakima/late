@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://unpkg.com/htmx.org@2.0.7"></script>
+    <link
+      href="https://cdn.jsdelivr.net/npm/daisyui@5"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <!-- <script src="https://unpkg.com"></script> -->
+    <title>Late</title>
+  </head>
+  <body>
+
+    <h1
+      class="text-4xl font-extrabold text-center py-6 font-mono tracking-tight select-none"
+    >
+      <span class="inline-block text-[#E7151B] -rotate-6">L</span>
+      <span class="inline-block text-[#FFD900] rotate-3">A</span>
+      <span class="inline-block text-[#02A8E2] -rotate-4">T</span>
+      <span class="inline-block text-[#007640] rotate-5">E</span>
+    </h1>
+    <div id="modal-container"></div>
+    <div class="overflow-x-auto h-[85vh] w-full px-2">
+    {% include "tasks_table.html" %}
+    </div>
+    
+    <script>
+      lucide.createIcons();
+      document.body.addEventListener("htmx:afterRequest", function() {
+        lucide.createIcons();
+      });
+    </script>
+  </body>
+</html>

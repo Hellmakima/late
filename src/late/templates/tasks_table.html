@@ -1,0 +1,44 @@
+<div
+class="overflow-y-auto border border-gray-200 rounded-lg shadow-md" id="tasks"
+>
+  {% if tasks %}
+    <table class="table table-zebra" id="tasks">
+      <tbody>
+        {% for task in tasks %}
+        <tr>
+          <td class="w-full">{{ task.name }}</td>
+          <td class="whitespace-nowrap">
+            <div class="flex gap-2">
+              <button
+                hx-post="/{{ task.id }}/reschedule-form"
+                hx-target="#modal-container"
+                class="btn btn-primary btn-sm bg-blue-500 p-2 rounded-lg text-white"
+              >
+                <i data-lucide="rotate-ccw"></i>
+              </button>
+              <button
+                hx-post="/{{ task.id }}/discard"
+                hx-target="#tasks"
+                class="btn btn-error btn-sm bg-red-400 p-2 rounded-lg text-white"
+              >
+                <i data-lucide="x"></i>
+              </button>
+              <button
+                hx-post="/{{ task.id }}/done"
+                hx-target="#tasks"
+                class="btn btn-error btn-sm bg-green-500 p-2 rounded-lg text-white"
+              >
+                <i data-lucide="check"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+      <div class="text-center font-mono bg-green-300 py-6">
+        <span>You have no tasks left for today!!!</span>
+      </div>
+  {% endif %}
+</div>

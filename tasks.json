@@ -1,0 +1,83 @@
+{
+  "schedules": [
+    {
+      "tasks": [
+        {
+          "name": "Shukr",
+          "start": "2003-09-06 07:00"
+        },
+        {
+          "name": "Drink Tea",
+          "start": "2003-09-06 08:00",
+          "is_active": false
+        },
+        {
+          "name": "Drink Coffee",
+          "start": "2003-09-06 18:00"
+        }
+      ],
+      "frequency": "day",
+      "interval": 1,
+      "end": null
+    },
+    {
+      "tasks": [
+        {
+          "name": "Hunt deers",
+          "start": "2003-09-06 07:00"
+        }
+      ],
+      "frequency": "month",
+      "monthly_mode": "date",
+      "interval": 1,
+      "end": null
+    },
+    {
+      "tasks": [
+        {
+          "name": "Repeat",
+          "start": "2003-10-06 07:00"
+        },
+        {
+          "name": "Repeat",
+          "start": "2003-10-06 07:00"
+        },
+        {
+          "name": "Repeat",
+          "start": "2003-10-06 07:00"
+        },
+        {
+          "name": "Repeat",
+          "start": "2003-10-06 07:00"
+        },
+        {
+          "name": "Repeat this is a long name example like a really really lond",
+          "start": "2003-10-06 07:00"
+        },
+        {
+          "id": 1,
+          "name": "Repeat",
+          "start": "2003-10-06 07:00"
+        },
+        {
+          "name": "Repeat inactive",
+          "desc": "this is an inactive task",
+          "start": "2003-10-06 07:00",
+          "is_active": false
+        },
+        {
+          "name": "Repeat",
+          "start": "2003-10-06 07:00"
+        },
+        {
+          "name": "Repeat",
+          "start": "2003-10-06 07:00"
+        }
+      ],
+      "frequency": "month",
+      "monthly_mode": "date",
+      "interval": 1,
+      "end": null
+    }
+  ]
+}
