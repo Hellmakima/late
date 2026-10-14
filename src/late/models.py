@@ -14,22 +14,6 @@ def _new_task_instance_id() -> int:
     return getrandbits(9)
 
 
-class Settings(BaseModel):
-    lookahead_days: int = 30
-
-    @classmethod
-    def load_settings_json(cls, path: str) -> "Settings":
-        with open(path, "r") as f:
-            return cls.model_validate_json(f.read())
-
-    # @classmethod
-    # @field_validator("lookahead_days")
-    # def validate_lookahead_days(cls, v):
-    #     if v <= 1:
-    #         raise ValueError("lookahead_days must be > 1")
-    #     return v
-
-
 class EndCount(BaseModel):
     type: Literal["count"]
     value: int
@@ -129,9 +113,7 @@ class Task(BaseModel):
                 self.next_occurrence = self.expiry
                 self.expiry = self.generate_next_time(self.next_occurrence)
 
-    def safe_replace_month(
-        self, dt: datetime, year: int, month: int
-    ) -> datetime:
+    def safe_replace_month(self, dt: datetime, year: int, month: int) -> datetime:
         """puts 28/29/30 if date is absent in given month"""
         start_date = self.start.day
         last_day = calendar.monthrange(year, month)[1]
@@ -171,9 +153,7 @@ class Task(BaseModel):
 
                     year += (month - 1) // 12
                     month = (month - 1) % 12 + 1
-                    return self.safe_replace_month(
-                        from_time, year, month
-                    )
+                    return self.safe_replace_month(from_time, year, month)
                 elif isinstance(self.monthly_mode, Week):
                     day = from_time.weekday()
                     total_months = from_time.month + self.interval
@@ -207,9 +187,7 @@ class Task(BaseModel):
         if self.frequency == "day" and self.interval == 1:
             # keep start's time-of-day so manual reschedules don't drift the schedule
             next_date = self.next_occurrence.date() + timedelta(days=1)
-            self.next_occurrence = datetime.combine(
-                next_date, self.start.time()
-            )
+            self.next_occurrence = datetime.combine(next_date, self.start.time())
             self.expiry = self.next_occurrence.replace(
                 hour=23, minute=59, second=0, microsecond=0
             )

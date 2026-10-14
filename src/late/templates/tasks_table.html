@@ -10,13 +10,6 @@ class="overflow-y-auto border border-gray-200 rounded-lg shadow-md" id="tasks"
           <td class="whitespace-nowrap">
             <div class="flex gap-2">
               <button
-                hx-post="/{{ task.id }}/reschedule-form"
-                hx-target="#modal-container"
-                class="btn btn-primary btn-sm bg-blue-500 p-2 rounded-lg text-white"
-              >
-                <i data-lucide="rotate-ccw"></i>
-              </button>
-              <button
                 hx-post="/{{ task.id }}/discard"
                 hx-target="#tasks"
                 class="btn btn-error btn-sm bg-red-400 p-2 rounded-lg text-white"

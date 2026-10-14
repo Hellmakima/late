@@ -33,9 +33,7 @@ class TaskScheduler:
                 self._start_locked(name, func, loop.time())
             else:
                 # Schedule for 5 minutes after this trigger.
-                task = asyncio.create_task(
-                    self._delayed_run(name, func)
-                )
+                task = asyncio.create_task(self._delayed_run(name, func))
                 self.scheduled[name] = task
 
     def _start_locked(
@@ -86,9 +84,10 @@ class TaskScheduler:
             async with self.lock:
                 self.running.discard(name)
 
+
 scheduler = TaskScheduler(delay=300)
 
-'''
+"""
 # Usage
 
 from task_scheduler import scheduler
@@ -96,4 +95,4 @@ from task_scheduler import scheduler
 async def trigger():
     await scheduler.trigger("file_writer", write_to_file)
     return {"status": "triggered"}
-'''
+"""

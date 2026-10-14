@@ -23,24 +23,6 @@ async def index(request: Request) -> HTMLResponse:
     )
 
 
-@router.post("/{task_id:int}/reschedule")
-async def reschedule(
-    task_id: int, request: Request, time: datetime = Form(...)
-) -> HTMLResponse:
-    now = datetime.now()
-    print(f"req {request}")
-    tasks: dict[int, Task] = request.app.state.tasks
-    task = tasks[task_id]
-    task.next_occurrence = time
-    save_tasks(tasks)
-    tasks_list = [task for task in tasks.values() if task.next_occurrence < now and task.is_active]
-    return templates.TemplateResponse(
-        request=request,
-        name="tasks_table.html",
-        context={"tasks": tasks_list},
-    )
-
-
 @router.post("/{task_id:int}/done")
 async def done(task_id: int, request: Request) -> HTMLResponse:
     now = datetime.now()
@@ -49,25 +31,13 @@ async def done(task_id: int, request: Request) -> HTMLResponse:
     # print(f"found task {task_id} {task.model_dump_json(indent=2)}")
     task.mark_done()
     save_tasks(tasks)
-    tasks_list = [task for task in tasks.values() if task.next_occurrence < now and task.is_active]
+    tasks_list = [
+        task for task in tasks.values() if task.next_occurrence < now and task.is_active
+    ]
     return templates.TemplateResponse(
         request=request,
         name="tasks_table.html",
         context={"tasks": tasks_list},
-    )
-
-
-@router.post("/{task_id}/reschedule-form")
-async def reschedule_form(task_id: int, request: Request) -> HTMLResponse:
-    task = request.app.state.tasks[task_id]
-    return templates.TemplateResponse(
-        request=request,
-        name="time_picker.html",
-        context={
-            "request": request,
-            "task": task,
-            "now": datetime.now(),
-        },
     )
 
 
@@ -78,7 +48,9 @@ async def discard(task_id: int, request: Request) -> HTMLResponse:
     task = tasks[task_id]
     task.advance_schedule()
     save_tasks(tasks)
-    tasks_list = [task for task in tasks.values() if task.next_occurrence < now and task.is_active]
+    tasks_list = [
+        task for task in tasks.values() if task.next_occurrence < now and task.is_active
+    ]
     return templates.TemplateResponse(
         request=request,
         name="tasks_table.html",
