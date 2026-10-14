@@ -24,8 +24,6 @@ def load_tasks() -> dict[int, Task]:
         for task in schedule.get("tasks", []):
             task["frequency"] = schedule["frequency"]
             task["monthly_mode"] = schedule.get("monthly_mode", None)
-            task["weekdays"] = schedule.get("weekdays", None)
-            task["weekdays"] = schedule.get("weekdays", None)
             task["interval"] = schedule.get("interval", None)
             task["end"] = schedule.get("end", None)
             t = Task.model_validate(task)
@@ -45,7 +43,6 @@ def save_tasks(tasks: dict[int, Task]) -> None:
         key = (
             task.frequency,
             task.monthly_mode,
-            tuple(task.weekdays or []),
             task.interval,
             task.end,
         )
@@ -57,7 +54,6 @@ def save_tasks(tasks: dict[int, Task]) -> None:
     for (
         frequency,
         monthly_mode,
-        weekdays,
         interval,
         end,
     ), grouped_tasks in schedules.items():
@@ -71,16 +67,12 @@ def save_tasks(tasks: dict[int, Task]) -> None:
         if monthly_mode is not None:
             schedule["monthly_mode"] = monthly_mode
 
-        if weekdays:
-            schedule["weekdays"] = list(weekdays)
-
         for task in grouped_tasks:
             task_data = task.model_dump()
 
             # remove schedule properties
             task_data.pop("frequency", None)
             task_data.pop("monthly_mode", None)
-            task_data.pop("weekdays", None)
             task_data.pop("interval", None)
             task_data.pop("end", None)
 
@@ -108,7 +100,7 @@ def save_tasks(tasks: dict[int, Task]) -> None:
         return obj
 
     data = remove_nulls(data)
-    data_json = json.dumps(data, indent=2, default=str)
+    data_json = json.dumps(data, indent=2, default=str, ensure_ascii=False)
 
     with open("tasks.json", "w", encoding="utf-8") as f:
         f.write(data_json)
