@@ -20,19 +20,9 @@
           "start": "2026-10-14 06:00:00"
         },
         {
-          "name": "Breakfast",
-          "desc": "A 🥞healthy breakfast🍳 makes a good start of the day",
-          "start": "2026-10-14 08:20:00"
-        },
-        {
           "name": "Asr",
           "desc": "🛐 A reminder of Allah in the busiest part of the day.",
           "start": "2026-10-14 16:00:00"
-        },
-        {
-          "name": "Magrib",
-          "desc": "🛐 Sunset is a reminder that every day has an end.",
-          "start": "2026-10-14 19:00:00"
         },
         {
           "name": "Isha",
@@ -53,6 +43,93 @@
           "name": "Sleep",
           "desc": "😴 Rest well, tomorrow is another chance to do good.",
           "start": "2026-10-14 22:00:00"
+        },
+        {
+          "name": "Lower Your Gaze",
+          "desc": "👀 Protect your heart before your eyes.",
+          "start": "2026-10-14 11:00:00"
+        },
+        {
+          "name": "Talk to Allah",
+          "desc": "🤲 You don't need a perfect moment to make dua.",
+          "start": "2026-10-14 20:00:00"
+        },
+        {
+          "name": "Avoid Zina",
+          "desc": "🛡️ Run from zina, don't negotiate with it.",
+          "start": "2026-10-14 19:30:00"
+        },
+        {
+          "name": "Get Bored",
+          "desc": "💡 Be bored. Creativity lives there.",
+          "start": "2026-10-14 17:00:00"
+        },
+        {
+          "name": "No Scrolling",
+          "desc": "📵 Put the phone down for 10 minutes.",
+          "start": "2026-10-14 09:00:00"
+        },
+        {
+          "name": "Make Istighfar",
+          "desc": "🙏 Make istighfar 100 times.",
+          "start": "2026-10-14 18:30:00"
+        },
+        {
+          "name": "Plan Tomorrow",
+          "desc": "🎯 Plan a realistic tomorrow.",
+          "start": "2026-10-14 21:00:00"
+        },
+        {
+          "name": "Tasbeeh",
+          "desc": "📿 100 Istighfar • 100 Shahada • 100 Subhan Allahi wa Alhamdulillahi wa La ilaha illa Allahu wallahu Akbar",
+          "start": "2026-10-14 09:00:00"
+        },
+        {
+          "name": "Tasbeeh",
+          "desc": "📿 100 Istighfar • 100 Shahada • 100 Subhan Allahi wa Alhamdulillahi wa La ilaha illa Allahu wallahu Akbar",
+          "start": "2026-10-14 20:45:00"
+        }
+      ]
+    },
+    {
+      "frequency": "week",
+      "interval": 1,
+      "tasks": [
+        {
+          "name": "Hair Oil",
+          "desc": "🧴 self-care bitch.",
+          "start": "2026-10-15 21:00:00",
+          "weekdays": [
+            3
+          ]
+        },
+        {
+          "name": "Fill timesheet",
+          "start": "2026-10-14 12:00:00",
+          "weekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "name": "Nails",
+          "desc": "🧼 Small habit, good hygiene.",
+          "start": "2026-10-15 07:00:00",
+          "weekdays": [
+            4
+          ]
+        },
+        {
+          "name": "Laundry",
+          "start": "2026-10-15 07:00:00",
+          "weekdays": [
+            0,
+            3
+          ]
         }
       ]
     },
@@ -70,39 +147,14 @@
     },
     {
       "frequency": "week",
-      "interval": 1,
+      "interval": 2,
       "tasks": [
         {
-          "name": "Fill timesheet",
-          "start": "2026-10-14 12:00:00",
+          "name": "Bi-Weekly Reset",
+          "desc": "🔄 Review reminders, adjust schedules, set new goals, and get your life together.",
+          "start": "2026-10-18 10:00:00",
           "weekdays": [
-            0,
-            1,
-            2,
-            3,
-            4,
-            5
-          ]
-        },
-        {
-          "name": "Zohr",
-          "desc": "🛐 Pause for prayer, return with purpose.",
-          "start": "2026-10-14 13:00:00",
-          "weekdays": [
-            0,
-            1,
-            2,
-            3,
-            5,
             6
-          ]
-        },
-        {
-          "name": "Hair Oil",
-          "desc": "🧴 Thursday night self-care ritual.",
-          "start": "2026-10-15 22:00:00",
-          "weekdays": [
-            3
           ]
         }
       ]
