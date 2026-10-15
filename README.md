@@ -7,14 +7,9 @@ Late is a minimal Tasks and todos manager.
 ```bash
 git clone https://github.com/hellmakima/late.git
 cd late
-uv sync
-uv run fastapi src/late/main.py
-```
-
-Or run with uvicorn directly:
-
-```bash
-uv run uvicorn src.late.main:app --reload
+uv run late
+# edit pyproject.toml to use proper libraries 
+# (remove [tool.uv] section and replace all deps with fastapi[standard])
 ```
 
 _For runnign on Termux, edit the pyproject.toml file to use this_
