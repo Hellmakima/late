@@ -1,6 +1,5 @@
 from datetime import datetime, timedelta
 from typing import List
-
 from late.models import (
     EndCount,
     EndTime,
@@ -86,9 +85,7 @@ def save_tasks(tasks: dict[int, Task]) -> None:
         key=lambda x: (order.get(x["frequency"], 999), x.get("interval", 999))
     )
     for schedule in data["schedules"]:
-        schedule["tasks"].sort(
-            key=lambda x: x["start"].time()
-        )
+        schedule["tasks"].sort(key=lambda x: x["start"].time())
 
     # remove useless data
     def remove_nulls(obj):
@@ -101,7 +98,6 @@ def save_tasks(tasks: dict[int, Task]) -> None:
                     or (k == "complete_count" and v == 0)
                     or (k == "expiry")
                     or (k == "is_active" and v == True)
-                    or (k == "next_occurrence")
                     or (k == "id")
                 )
             }

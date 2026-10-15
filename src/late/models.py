@@ -44,7 +44,7 @@ class Task(BaseModel):
     name: str = Field(max_length=255, min_length=1)
     desc: str | None = Field(max_length=255, default=None)
     is_active: bool = True
-    next_occurrence: datetime = Field(default_factory=datetime.now)
+    next_occurrence: datetime = Field(default=datetime.now() + timedelta(days=-1))
     expiry: datetime = Field(default_factory=datetime.now)
     sub_tasks: List[SubTask] | None = None
     complete_count: int = 0
@@ -104,10 +104,13 @@ class Task(BaseModel):
             cursor = self.start
             while cursor.replace(hour=23, minute=59, second=0, microsecond=0) < now:
                 cursor = cursor + timedelta(days=self.interval)
-            self.next_occurrence = cursor
+            if self.next_occurrence < now:
+                # reset this only if not in tasks.json (set to now-1day in init)
+                self.next_occurrence = cursor
             self.expiry = cursor.replace(hour=23, minute=59, second=0, microsecond=0)
         else:
-            self.next_occurrence = self.start
+            if self.next_occurrence < now:
+                self.next_occurrence = self.start
             self.expiry = self.generate_next_time(self.start)
             while self.expiry < now:
                 self.next_occurrence = self.expiry
