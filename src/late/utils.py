@@ -80,6 +80,16 @@ def save_tasks(tasks: dict[int, Task]) -> None:
 
         data["schedules"].append(schedule)
 
+    order = {"day": 0, "week": 1, "month": 2, "year": 3}
+
+    data["schedules"].sort(
+        key=lambda x: (order.get(x["frequency"], 999), x.get("interval", 999))
+    )
+    for schedule in data["schedules"]:
+        schedule["tasks"].sort(
+            key=lambda x: x["start"].time()
+        )
+
     # remove useless data
     def remove_nulls(obj):
         if isinstance(obj, dict):
