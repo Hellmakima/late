@@ -39,10 +39,22 @@ async def index(request: Request) -> HTMLResponse:
 @router.post("/{task_id:int}/done")
 async def done(task_id: int, request: Request) -> HTMLResponse:
     tasks: dict[int, Task] = request.app.state.tasks
-    task = tasks[task_id]
+    task = tasks.get(task_id, None)
+    if not task:
+        tasks_list = format_tasks(request.app)
+        response = templates.TemplateResponse(
+            request=request,
+            name="tasks_table.html",
+            context={"tasks": tasks_list},
+        )
+        response.headers["HX-Trigger"] = (
+            '{"showToast": {"message": "Failed!! Please try again", "type": "error"}}'
+        )
+        return response
+
     # print(f"found task {task_id} {task.model_dump_json(indent=2)}")
     task.mark_done()
-    save_tasks(tasks)
+    await scheduler.trigger("file_writer", partial(save_tasks, tasks))
     tasks_list = format_tasks(request.app)
 
     return templates.TemplateResponse(
@@ -56,7 +68,18 @@ async def done(task_id: int, request: Request) -> HTMLResponse:
 async def discard(task_id: int, request: Request) -> HTMLResponse:
     now = datetime.now()
     tasks: dict[int, Task] = request.app.state.tasks
-    task = tasks[task_id]
+    task = tasks.get(task_id, None)
+    if not task:
+        tasks_list = format_tasks(request.app)
+        response = templates.TemplateResponse(
+            request=request,
+            name="tasks_table.html",
+            context={"tasks": tasks_list},
+        )
+        response.headers["HX-Trigger"] = (
+            '{"showToast": {"message": "Failed!! Please try again", "type": "error"}}'
+        )
+        return response
     task.advance_schedule()
     await scheduler.trigger("file_writer", partial(save_tasks, tasks))
     tasks_list = format_tasks(request.app)

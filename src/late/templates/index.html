@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <script src="https://unpkg.com/htmx.org@2.0.7"></script>
     <link
       href="https://cdn.jsdelivr.net/npm/daisyui@5"
@@ -11,10 +12,16 @@
     />
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
     <title>Late</title>
   </head>
-  <body>
 
+  <body>
+    <!-- Toast notifications -->
+    <div id="toast">
+      {% include "toast.html" %}
+    </div>
+    
     <h1
       class="text-4xl font-extrabold text-center py-6 font-mono tracking-tight select-none"
     >
@@ -23,15 +30,22 @@
       <span class="inline-block text-[#02A8E2] -rotate-4">T</span>
       <span class="inline-block text-[#007640] rotate-5">E</span>
     </h1>
+
     <div class="overflow-x-auto h-[85vh] w-full px-2">
-    {% include "tasks_table.html" %}
+      {% include "tasks_table.html" %}
     </div>
-    
+
     <script>
-      lucide.createIcons();
-      document.body.addEventListener("htmx:afterRequest", function() {
-        lucide.createIcons();
+
+      // Re-render Lucide icons after HTMX swaps table content.
+      document.body.addEventListener("htmx:afterSwap", (event) => {
+        if (event.detail.target) {
+          lucide.createIcons({ nodes: [event.detail.target] });
+        }
       });
+
+      // Initial page icons.
+      lucide.createIcons();
     </script>
   </body>
 </html>

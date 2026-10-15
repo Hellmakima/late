@@ -1,0 +1,95 @@
+<div
+      id="toast-container"
+      class="toast toast-top toast-end z-[9999] p-4"
+      aria-live="polite"
+      aria-atomic="false"
+    >
+      <div id="toast-message" class="flex flex-col gap-2"></div>
+</div>
+
+
+<script>
+function showToast(message, type = "success", duration = 4000) {
+        const container = document.getElementById("toast-message");
+
+        const styles = {
+          success: "alert-success",
+          error: "alert-error",
+          warning: "alert-warning",
+          info: "alert-info",
+        };
+
+        const icons = {
+          success: "circle-check",
+          error: "circle-x",
+          warning: "triangle-alert",
+          info: "info",
+        };
+
+        const alert = document.createElement("div");
+        alert.className =
+          `alert ${styles[type] || styles.info} shadow-lg max-w-sm ` +
+          "flex items-start gap-3 transition-opacity duration-300";
+
+        const icon = document.createElement("i");
+        icon.setAttribute("data-lucide", icons[type] || icons.info);
+        icon.className = "size-5 shrink-0";
+
+        const text = document.createElement("span");
+        text.className = "flex-1 break-words";
+        text.textContent = String(message ?? "");
+
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "btn btn-ghost btn-xs btn-circle";
+        close.setAttribute("aria-label", "Dismiss notification");
+
+        const closeIcon = document.createElement("i");
+        closeIcon.setAttribute("data-lucide", "x");
+        close.appendChild(closeIcon);
+
+        let timeout;
+
+        function dismiss() {
+          clearTimeout(timeout);
+          alert.classList.add("opacity-0");
+          setTimeout(() => alert.remove(), 300);
+        }
+
+        close.addEventListener("click", dismiss);
+
+        alert.append(icon, text, close);
+        container.appendChild(alert);
+
+        lucide.createIcons({ nodes: [alert] });
+
+        timeout = setTimeout(dismiss, duration);
+      }
+
+      // Handle notifications sent using the HX-Trigger response header.
+      document.body.addEventListener("showToast", (event) => {
+        const detail = event.detail || {};
+
+        if (detail.message) {
+          showToast(
+            detail.message,
+            detail.type || "info",
+            detail.duration || 4000
+          );
+        }
+      });
+
+      // Also show notifications for HTTP errors if the backend sends
+      // an HX-Trigger header on an error response.
+      document.body.addEventListener("htmx:beforeSwap", (event) => {
+        if (event.detail.xhr.status >= 400) {
+          event.detail.shouldSwap = true;
+          event.detail.isError = false;
+        }
+      });
+
+      // Optional: report network failures where no HTTP response arrives.
+      document.body.addEventListener("htmx:sendError", () => {
+        showToast("Network error. Please try again.", "error");
+      });
+</script>
