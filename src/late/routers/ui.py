@@ -6,6 +6,9 @@ from fastapi.requests import Request
 from fastapi.routing import APIRoute
 from datetime import datetime
 from late.utils import save_tasks
+from late.task_scheduler import scheduler
+from functools import partial
+
 
 templates = Jinja2Templates(directory="src/late/templates")
 router = APIRouter()
@@ -55,7 +58,7 @@ async def discard(task_id: int, request: Request) -> HTMLResponse:
     tasks: dict[int, Task] = request.app.state.tasks
     task = tasks[task_id]
     task.advance_schedule()
-    save_tasks(tasks)
+    await scheduler.trigger("file_writer", partial(save_tasks, tasks))
     tasks_list = format_tasks(request.app)
     return templates.TemplateResponse(
         request=request,

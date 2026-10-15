@@ -7,86 +7,108 @@
         {
           "name": "Shukr",
           "desc": "🛐 Thank Allah for waking you up with this new opportunity.",
+          "next_occurrence": "2026-10-16 04:00:00",
+          "complete_count": 1,
           "start": "2026-10-14 04:00:00"
         },
         {
           "name": "Fajr",
           "desc": "🛐 2 Sunnahs are better than this whole world",
+          "next_occurrence": "2026-10-16 05:45:00",
+          "complete_count": 10,
           "start": "2026-10-14 05:45:00"
         },
         {
           "name": "Quran",
           "desc": "📖 A few verses a day brighten the heart.",
+          "next_occurrence": "2026-10-16 06:00:00",
+          "complete_count": 8,
           "start": "2026-10-14 06:00:00"
         },
         {
           "name": "No Scrolling",
           "desc": "📵 Put the phone down for 10 minutes.",
+          "next_occurrence": "2026-10-16 09:00:00",
+          "complete_count": 3,
           "start": "2026-10-14 09:00:00"
         },
         {
           "name": "Tasbeeh",
           "desc": "📿 100 Istighfar • 100 Shahada • 100 Subhan Allahi wa Alhamdulillahi wa La ilaha illa Allahu wallahu Akbar",
+          "next_occurrence": "2026-10-16 09:00:00",
+          "complete_count": 1,
           "start": "2026-10-14 09:00:00"
         },
         {
           "name": "Lower Your Gaze",
           "desc": "👀 Protect your heart before your eyes.",
+          "next_occurrence": "2026-10-15 11:00:00",
           "start": "2026-10-14 11:00:00"
         },
         {
           "name": "Asr",
           "desc": "🛐 A reminder of Allah in the busiest part of the day.",
+          "next_occurrence": "2026-10-15 16:00:00",
           "start": "2026-10-14 16:00:00"
         },
         {
           "name": "Get Bored",
           "desc": "💡 Be bored. Creativity lives there.",
+          "next_occurrence": "2026-10-15 17:00:00",
           "start": "2026-10-14 17:00:00"
         },
         {
           "name": "Make Istighfar",
           "desc": "🙏 Make istighfar 100 times.",
+          "next_occurrence": "2026-10-15 18:30:00",
           "start": "2026-10-14 18:30:00"
         },
         {
           "name": "Avoid Zina",
           "desc": "🛡️ Run from zina, don't negotiate with it.",
+          "next_occurrence": "2026-10-15 19:30:00",
           "start": "2026-10-14 19:30:00"
         },
         {
           "name": "Talk to Allah",
           "desc": "🤲 You don't need a perfect moment to make dua.",
+          "next_occurrence": "2026-10-15 20:00:00",
           "start": "2026-10-14 20:00:00"
         },
         {
           "name": "Isha",
           "desc": "🛐 Isha closes the day with Allah's remembrance",
+          "next_occurrence": "2026-10-15 20:20:00",
           "start": "2026-10-14 20:20:00"
         },
         {
           "name": "Tasbeeh",
           "desc": "📿 100 Istighfar • 100 Shahada • 100 Subhan Allahi wa Alhamdulillahi wa La ilaha illa Allahu wallahu Akbar",
+          "next_occurrence": "2026-10-15 20:45:00",
           "start": "2026-10-14 20:45:00"
         },
         {
           "name": "Plan Tomorrow",
           "desc": "🎯 Plan a realistic tomorrow.",
+          "next_occurrence": "2026-10-15 21:00:00",
           "start": "2026-10-14 21:00:00"
         },
         {
           "name": "Brush your teeth",
           "desc": "🪥 Don't let the bacteria work overtime.",
+          "next_occurrence": "2026-10-15 21:30:00",
           "start": "2026-10-14 21:30:00"
         },
         {
           "name": "Surah Al-Mulk",
           "desc": "📖 End your day with the protector of the grave.",
+          "next_occurrence": "2026-10-15 22:00:00",
           "start": "2026-10-14 22:00:00"
         },
         {
           "name": "Sleep",
           "desc": "😴 Rest well, tomorrow is another chance to do good.",
+          "next_occurrence": "2026-10-15 22:00:00",
           "start": "2026-10-14 22:00:00"
         }
       ]
@@ -98,6 +120,8 @@
         {
           "name": "Nails",
           "desc": "🧼 Small habit, good hygiene.",
+          "next_occurrence": "2026-10-16 07:00:00",
+          "complete_count": 4,
           "start": "2026-10-15 07:00:00",
           "weekdays": [
             4
@@ -105,6 +129,8 @@
         },
         {
           "name": "Laundry",
+          "next_occurrence": "2026-10-19 07:00:00",
+          "complete_count": 5,
           "start": "2026-10-15 07:00:00",
           "weekdays": [
             0,
@@ -113,6 +139,8 @@
         },
         {
           "name": "Fill timesheet",
+          "next_occurrence": "2026-10-15 12:00:00",
+          "complete_count": 1,
           "start": "2026-10-14 12:00:00",
           "weekdays": [
             0,
@@ -126,6 +154,7 @@
         {
           "name": "Hair Oil",
           "desc": "🧴 self-care bitch.",
+          "next_occurrence": "2026-10-15 21:00:00",
           "start": "2026-10-15 21:00:00",
           "weekdays": [
             3
@@ -140,6 +169,7 @@
         {
           "name": "Bi-Weekly Reset",
           "desc": "🔄 Review reminders, adjust schedules, set new goals, and get your life together.",
+          "next_occurrence": "2026-10-18 10:00:00",
           "start": "2026-10-18 10:00:00",
           "weekdays": [
             6
@@ -154,6 +184,7 @@
         {
           "name": "Vehicle Servicing",
           "desc": "🔧 Visit company service center, check up Carborator, Lining, Filters, Engine oil",
+          "next_occurrence": "2026-12-01 08:00:00",
           "start": "2026-12-01 08:00:00"
         }
       ],
