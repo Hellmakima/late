@@ -11,7 +11,7 @@ from pydantic import BaseModel, field_validator, model_validator, Field
 
 
 def _new_task_instance_id() -> int:
-    return getrandbits(9)
+    return getrandbits(24)
 
 
 class EndCount(BaseModel):
