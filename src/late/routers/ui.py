@@ -32,12 +32,13 @@ async def index(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context={"tasks": tasks},
+        context={"tasks": tasks, "now": now},
     )
 
 
 @router.post("/{task_id:int}/done")
 async def done(task_id: int, request: Request) -> HTMLResponse:
+    now = datetime.now()
     tasks: dict[int, Task] = request.app.state.tasks
     task = tasks.get(task_id, None)
     if not task:
@@ -60,7 +61,7 @@ async def done(task_id: int, request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
         request=request,
         name="tasks_table.html",
-        context={"tasks": tasks_list},
+        context={"tasks": tasks_list, "now": now},
     )
 
 

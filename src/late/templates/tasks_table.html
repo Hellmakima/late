@@ -2,13 +2,20 @@
 class="overflow-y-auto border border-gray-200 rounded-lg shadow-md" id="tasks"
 >
   {% if tasks %}
-    <table class="table table-zebra" id="tasks">
+    <table class="table table-zebra table-fixed w-full" id="tasks">
       <tbody>
         {% for task in tasks %}
-        <tr>
-          <td class="w-full">{{ task.name }}</td>
-          <td class="whitespace-nowrap">
-            <div class="flex gap-2">
+        <tr class="{% if task.next_occurrence.date() < now.date() %} bg-red-200 border border-red-400 {% endif %}">
+          <td class="w-full min-w-0">
+            <div class="flex items-baseline justify-between gap-3">
+              {{ task.name }}
+              <p class="text-gray-500"> {{ task.next_occurrence.strftime("%d %H:%M") }}</p>
+            </div>
+            <!-- <p class="text-gray-500 break-all line-clamp-2"> {{ "aaa"*30 }}</p> -->
+            <p class="text-gray-500 break-all line-clamp-2"> {{ task.desc }}</p>
+          </td>
+          <td class="w-min-40 w-40 whitespace-nawrap">
+            <div class="flex gap-2 px-0">
               <button
                 hx-post="/{{ task.id }}/discard"
                 hx-target="#tasks"
@@ -19,7 +26,7 @@ class="overflow-y-auto border border-gray-200 rounded-lg shadow-md" id="tasks"
               <button
                 hx-post="/{{ task.id }}/done"
                 hx-target="#tasks"
-                class="btn btn-error btn-sm bg-green-500 p-2 rounded-lg text-white"
+                class="btn btn-sm bg-green-500 p-2 px-6 rounded-lg text-white"
               >
                 <i data-lucide="check"></i>
               </button>
