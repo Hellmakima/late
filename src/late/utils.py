@@ -12,6 +12,14 @@ import json
 from late.models import Task
 
 
+def _iso(obj):
+    """datetimes go out as ISO 8601 ("2026-10-21T04:00:00"), same as the
+    rust app writes them. str(datetime) would use a space instead."""
+    if isinstance(obj, datetime):
+        return obj.isoformat()
+    raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
+
+
 def load_tasks() -> dict[int, Task]:
     data = None
     with open("tasks.json", "r", encoding="utf-8") as f:
@@ -106,7 +114,7 @@ def save_tasks(tasks: dict[int, Task]) -> None:
         return obj
 
     data = remove_nulls(data)
-    data_json = json.dumps(data, indent=2, default=str, ensure_ascii=False)
+    data_json = json.dumps(data, indent=2, default=_iso, ensure_ascii=False)
 
     with open("tasks.json", "w", encoding="utf-8") as f:
         f.write(data_json)
