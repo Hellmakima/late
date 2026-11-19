@@ -125,9 +125,9 @@ class Task(BaseModel):
 
     def safe_replace_year(self, dt: datetime, year: int) -> datetime:
         """Keeps Feb 29 recurrences valid by falling back to Feb 28 on non-leap years."""
-        if dt.month == 2 and dt.day == 29 and not calendar.isleap(year):
+        if self.start.month == 2 and self.start.day == 29 and not calendar.isleap(year):
             return dt.replace(year=year, day=28)
-        return dt.replace(year=year)
+        return dt.replace(year=year, day=self.start.day)
 
     def get_next_weekday(self, current: int, allowed: list[int]) -> int:
         for i in range(1, 8):

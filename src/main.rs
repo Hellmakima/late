@@ -1,8 +1,8 @@
 #![allow(warnings)]
 use rand::Rng;
-use std::process;
+use std::{io::SeekFrom::Current, process};
 // use rand::thread_rng;
-use chrono::{DateTime, Duration, Timelike, Utc};
+use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, TimeZone, Timelike, Utc, Weekday};
 
 #[derive(Debug, PartialEq)]
 enum Frequency {
@@ -12,36 +12,26 @@ enum Frequency {
     Year,
 }
 
-#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum WeekDay {
-    Monday,
-    Tuesday,
-    Wednesday,
-    Thursday,
-    Friday,
-    Saturday,
-    Sunday,
-}
-
-#[derive(Debug, PartialEq)]
+// clone and copy to convert to u32 or i64
+#[derive(Debug, PartialEq, Clone, Copy)]
 enum Week {
-    First,
-    Second,
-    Third,
-    Fourth,
-    Last,
+    First = 1,
+    Second = 2,
+    Third = 3,
+    Fourth = 4,
+    Last = -1,
 }
 
 #[derive(Debug, PartialEq)]
 enum MonthlyMode {
-    Date {value: DateTime<Utc>},
+    Date { value: DateTime<Local> },
     Week(Week),
 }
 
 #[derive(Debug, PartialEq)]
 enum End {
     Count { value: u32 },
-    Date { info: DateTime<Utc> },
+    Date { info: DateTime<Local> },
 }
 
 #[derive(Debug)]
@@ -50,25 +40,149 @@ struct Task {
     name: String,
     desc: Option<String>,
     is_active: bool,
-    start: DateTime<Utc>,
-    next_occurrence: DateTime<Utc>,
-    expiry: DateTime<Utc>,
+    start: DateTime<Local>,
+    next_occurrence: DateTime<Local>,
+    expiry: DateTime<Local>,
     complete_count: u32,
     interval: u32,
     frequency: Frequency,
-    weekdays: Option<Vec<WeekDay>>,
+    weekdays: Option<Vec<Weekday>>,
     monthly_mode: Option<MonthlyMode>,
     end: Option<End>,
 }
 
 // This could use a task builder, but since it isn't used much, I'll keep it as is
 impl Task {
-    fn is_scheduled_for(&self, day: &WeekDay) -> bool {
+    fn is_scheduled_for(&self, day: &Weekday) -> bool {
         self.weekdays.as_ref().map_or(false, |wd| wd.contains(day))
     }
 
-    fn generate_next_time(&self, start: DateTime<Utc>) -> DateTime<Utc> {
-        Utc::now()
+    fn get_next_weekday(&self, current: Weekday) -> Weekday {
+        Local::now().weekday()
+    }
+
+    /// puts 28/29/30 if date is absent in given month
+    fn safe_replace_month(
+        &self,
+        from_time: DateTime<Local>,
+        year: i32,
+        month: u32
+    ) -> DateTime<Local> {
+        let start_day = self.start.day();
+
+        // Equivalent to calendar.monthrange(year, month)[1]
+        let next_month = if month == 12 { 1 } else { month + 1 };
+        let next_year = if month == 12 { year + 1 } else { year };
+        let last_day = (NaiveDate::from_ymd_opt(next_year, next_month, 1).unwrap()
+            - Duration::days(1))
+        .day();
+
+        let day = start_day.min(last_day);
+
+        // Build the new date safely and keep the original time and local timezone
+        NaiveDate::from_ymd_opt(year, month, day)
+            .unwrap()
+            .and_time(from_time.time())
+            .and_local_timezone(Local)
+            .unwrap()
+    }
+
+
+    /// Keeps Feb 29 recurrences valid by falling back to Feb 28 on non-leap years.
+    fn safe_replace_year(
+        &self,
+        dt: DateTime<Local>,
+        year: i32
+    ) -> DateTime<Local> {
+        if dt.month() == 2 && dt.day() == 29 {
+            return dt.with_day(28).unwrap();
+        }
+        return dt.with_day(self.start.day()).unwrap();
+    }
+
+    fn generate_next_time(&self, from_time: DateTime<Local>) -> DateTime<Local> {
+        match self.frequency {
+            Frequency::Day => return from_time + Duration::days(self.interval as i64),
+            Frequency::Week => {
+                let current = from_time.weekday();
+                let next_day = self.get_next_weekday(current).num_days_from_monday();
+                let current = current.num_days_from_monday();
+
+                let mut delta = (next_day - current) % 7 | 7;
+                if current > next_day {
+                    delta += (self.interval - 1) * 7
+                }
+                from_time + Duration::days(delta as i64)
+            }
+
+            Frequency::Month => match &self.monthly_mode {
+                Some(MonthlyMode::Date { .. }) => {
+                    let mut year = from_time.year();
+                    let mut month = from_time.month() + self.interval;
+                    year += (month as i32 - 1) / 12;
+                    month = (month - 1) % 12 + 1;
+                    self.safe_replace_month(from_time, year, month)
+                }
+                Some(MonthlyMode::Week(week)) => {
+                    let day = from_time.weekday();
+                    let total_months = from_time.month() + self.interval;
+                    let new_year = from_time.year() + (total_months as i32 - 1) / 12;
+                    let new_month = (total_months - 1) % 12 + 1;
+                    let mut new = from_time
+                        .with_year(new_year)
+                        .unwrap()
+                        .with_month(new_month)
+                        .unwrap()
+                        .with_day(1)
+                        .unwrap();
+
+                    match week {
+                        Week::Last => {
+                            // Find the 1st of the following month and step back 1 day to get the last day of `new_month`
+                            let next_month = if new_month == 12 { 1 } else { new_month + 1 };
+                            let next_year = if new_month == 12 { new_year + 1 } else { new_year };
+                            let last_day = NaiveDate::from_ymd_opt(next_year, next_month, 1).unwrap() - Duration::days(1);
+
+                            // Calculate days to step back to hit `day`
+                            let days_back = (last_day.weekday().num_days_from_monday() as i64
+                                - day.num_days_from_monday() as i64
+                                + 7)
+                                % 7;
+
+                            let target_date = last_day - Duration::days(days_back);
+                            target_date
+                                .and_time(from_time.time())
+                                .and_local_timezone(Local)
+                                .unwrap()
+                        },
+                        _ => {
+                            let mut new = from_time
+                                .with_year(new_year)
+                                .unwrap()
+                                .with_month(new_month)
+                                .unwrap()
+                                .with_day(1)
+                                .unwrap();
+
+                            // Align to the first occurrence of `day` in the month
+                            let days_to_add = (day.num_days_from_monday() as i64
+                                - new.weekday().num_days_from_monday() as i64 + 7)
+                                % 7;
+                            new += Duration::days(days_to_add);
+
+                            let week_offset = (*week as i64) - 1;
+                            new += Duration::days(week_offset * 7);
+                            new
+                        }
+                    }
+                }
+                None => unreachable!("Monthly tasks always require a monthly_mode"),
+            },
+            Frequency::Year => {
+                let year = from_time.year() + self.interval as i32;
+                self.safe_replace_year(from_time, year)
+            },
+        }
     }
 
     /// creates new Task instance
@@ -76,28 +190,33 @@ impl Task {
         name: impl Into<String>,
         desc: Option<impl Into<String>>,
         is_active: Option<bool>,
-        start: DateTime<Utc>,
+        start: DateTime<Local>,
         complete_count: Option<u32>,
         interval: u32,
         frequency: Frequency,
-        mut weekdays: Option<Vec<WeekDay>>,
+        mut weekdays: Option<Vec<Weekday>>,
         monthly_mode: Option<MonthlyMode>,
         end: Option<End>,
     ) -> Result<Self, String> {
-
         // Validation
         match (&frequency, &weekdays, &monthly_mode) {
             (Frequency::Week, None, _) => return Err("Weekdays required for weekly tasks".into()),
-            (Frequency::Month, _, None) => return Err("Monthly mode required for monthly tasks".into()),
-            (f, Some(_), _) if *f != Frequency::Week => return Err("Weekdays only valid for weekly tasks".into()),
-            (f, _, Some(_)) if *f != Frequency::Month => return Err("Monthly mode only valid for monthly tasks".into()),
+            (Frequency::Month, _, None) => {
+                return Err("Monthly mode required for monthly tasks".into());
+            }
+            (f, Some(_), _) if *f != Frequency::Week => {
+                return Err("Weekdays only valid for weekly tasks".into());
+            }
+            (f, _, Some(_)) if *f != Frequency::Month => {
+                return Err("Monthly mode only valid for monthly tasks".into());
+            }
             _ => {}
         }
 
         // Initialization
-        let now = Utc::now();
+        let now = Local::now();
         if let Some(wd) = &mut weekdays {
-            wd.sort_unstable();
+            wd.sort_unstable_by_key(|d| d.num_days_from_monday());
             wd.dedup();
         }
         let mut task = Task {
@@ -106,8 +225,8 @@ impl Task {
             desc: desc.map(|d| d.into()),
             is_active: is_active.unwrap_or(true),
             start,
-            next_occurrence: Utc::now(),
-            expiry: Utc::now(),
+            next_occurrence: Local::now(),
+            expiry: Local::now(),
             complete_count: complete_count.unwrap_or(0),
             interval,
             frequency,
@@ -119,15 +238,25 @@ impl Task {
         // if repeats everyday, then expiry is midnight.
         if task.frequency == Frequency::Day && interval == 1 {
             let mut cursor = start;
-            while cursor.with_hour(23).unwrap()
-                .with_minute(59).unwrap()
-                .with_second(0).unwrap() < now {
-                    cursor += Duration::days(interval as i64);
+            while cursor
+                .with_hour(23)
+                .unwrap()
+                .with_minute(59)
+                .unwrap()
+                .with_second(0)
+                .unwrap()
+                < now
+            {
+                cursor += Duration::days(interval as i64);
             }
             task.next_occurrence = cursor;
-            task.expiry = cursor.with_hour(23).unwrap()
-                .with_minute(59).unwrap()
-                .with_second(0).unwrap();
+            task.expiry = cursor
+                .with_hour(23)
+                .unwrap()
+                .with_minute(59)
+                .unwrap()
+                .with_second(0)
+                .unwrap();
         } else {
             task.next_occurrence = start;
             task.expiry = task.generate_next_time(start);
@@ -138,32 +267,27 @@ impl Task {
         }
 
         Ok(task)
-
-        // Ok(Self {
-        //     id: rand::thread_rng().gen_range(0..100000),
-        //     name: name.into(),
-        //     desc: desc.map(|d| d.into()),
-        //     is_active: is_active.unwrap_or(true),
-        //     start: start,
-        //     next_occurrence: next_occurrence,
-        //     expiry: expiry,
-        //     complete_count: 0,
-        //     interval: 1,
-        //     frequency: Frequency::Day,
-        //     weekdays: Some(vec![WeekDay::Monday, WeekDay::Saturday]),
-        //     monthly_mode: Some(MonthlyMode::Week(Week::First)),
-        //     end: Some(End::Count { value: 3 }),
-        // })
     }
 }
 
 fn main() {
-    let t = match Task::new("Hi", Some("hello"), None, Utc::now(), None, 1, Frequency::Day, None, None, None) {
+    let t = match Task::new(
+        "Hi",
+        Some("hello"),
+        None,
+        Local::now(),
+        None,
+        1,
+        Frequency::Day,
+        None,
+        None,
+        None,
+    ) {
         Ok(t) => t,
         Err(e) => {
             println!("Mission Failed! \n {}", e.to_string());
             process::exit(1);
-        },
+        }
     };
     println!("{:#?}", t);
     process::exit(0);
