@@ -12,3 +12,9 @@ uv.lock
 # Virtual environments
 .venv
 /tasks2.json
+
+
+# Added by cargo
+
+/target
+/Cargo.lock
