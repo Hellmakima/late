@@ -1,8 +1,9 @@
-#![allow(warnings)]
+// #![allow(warnings)]
 use rand::Rng;
 use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, Timelike, Weekday};
+use serde::{Serialize, Deserialize};
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub enum Frequency {
     Day,
     Week,
@@ -11,8 +12,8 @@ pub enum Frequency {
 }
 
 // clone and copy to convert to u32 or i64
-#[derive(Debug, PartialEq, Clone, Copy)]
-enum Week {
+#[derive(Debug, PartialEq, Clone, Copy, Serialize, Deserialize)]
+pub enum Week {
     First = 1,
     Second = 2,
     Third = 3,
@@ -20,19 +21,19 @@ enum Week {
     Last = -1,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub enum MonthlyMode {
     Date { value: DateTime<Local> },
     Week(Week),
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub enum End {
     Count { value: u32 },
     Date { info: DateTime<Local> },
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Task {
     id: u32,
     name: String,
@@ -289,6 +290,13 @@ impl Task {
         next
     }
 
+    pub fn to_str(tasks: Vec<Self>) -> String {
+        serde_json::to_string_pretty(&tasks).unwrap()
+    }
+
+    pub fn from_str(data: &str) -> Result<Vec<Self>, String> {
+        serde_json::from_str(data).expect("JSON was not well-formatted")
+    }
 }
 
 fn main() {

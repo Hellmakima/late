@@ -18,3 +18,4 @@ uv.lock
 
 /target
 /Cargo.lock
+/Tasks.json
