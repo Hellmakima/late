@@ -1,7 +1,7 @@
 
 ## Project structure
 
-myapp/
+late/
 |
 +-- build.sh
 +-- install.sh

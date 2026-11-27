@@ -3,8 +3,34 @@ name = "late"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+name = "late_app"
+crate-type = ["cdylib"]
+
 [dependencies]
 chrono = { version = "0.4", features = ["serde"] }
+jni = "0.22"
 rand = "0.8"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+
+[package.metadata.android]
+use_aapt2 = true
+package = "com.hellmakima.late"
+apk_name = "late"
+java_sources = "src/java"
+strip = "strip"
+
+[package.metadata.android.application]
+label = "Late"
+
+[package.metadata.android.sdk]
+min_sdk_version = 24
+target_sdk_version = 36
+
+[[package.metadata.android.application.activity]]
+name = ".MainActivity"
+
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.VIEW", "android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]

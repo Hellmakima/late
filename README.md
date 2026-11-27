@@ -1,33 +1,40 @@
 # Late
 
-Late is a minimal Tasks and todos manager.
+Minimal tasks and todos manager.
 
-## Install
+## Two runnable pieces
 
-```bash
-git clone https://github.com/hellmakima/late.git
-cd late
-uv run late
-# edit pyproject.toml to use proper libraries 
-# (remove [tool.uv] section and replace all deps with fastapi[standard])
+- **Host CLI** - Rust, from the same `Cargo.toml`.
+- **Android app** - Rust core loaded by a small Java activity over JNI.
+
+## Android
+
+Build and install on this phone:
+
+```sh
+cargo apk2 build --lib
+cp target/debug/apk/late.apk ~/storage/downloads/
+termux-open --view --content-type application/vnd.android.package-archive \
+  ~/storage/downloads/late.apk
 ```
 
-_For runnign on Termux, edit the pyproject.toml file to use this_
-This is due to pydantic compatibility issues.
+Use `--lib` always. Plain `cargo apk2 build` also tries the CLI binary and
+panics. If a build was interrupted, `rm -rf target` before rebuilding.
 
-```toml
-dependencies = [
-    "pydantic>=2.12,<2.13"
-]
+Full architecture, build pipeline, JNI details, commands and gotchas live in
+[AGENTS.md](AGENTS.md). Product decisions and the intended file structure are
+in [plan.md](plan.md).
 
-[tool.uv]
-extra-index-url = ["https://termux-user-repository.github.io/pypi/"]
-inedx-strategy = "unsafe-first-match"
+## CLI
+
+```sh
+cargo run
 ```
 
 ## Tech
-fastapi
-jinja
-htmx
-tailwindcss
-daisyui
+
+Rust: `chrono`, `serde`, `serde_json`, `rand`, `jni`.
+Android: Java + XML, built with `cargo-apk2`, aarch64 only, no Gradle.
+
+`src/late/`, `pyproject.toml` and `uv.lock` are the old Python/FastAPI/htmx
+implementation. Kept for reference; not used by the CLI or the app.
