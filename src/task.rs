@@ -1,7 +1,7 @@
 // #![allow(warnings)]
-use rand::Rng;
 use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, Timelike, Weekday};
-use serde::{Serialize, Deserialize};
+use rand::Rng;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub enum Frequency {
@@ -52,9 +52,14 @@ pub struct Task {
 
 // This could use a task builder, but since it isn't used much, I'll keep it as is
 impl Task {
-
     fn get_next_weekday(&self, current: Weekday) -> Weekday {
-        Local::now().weekday()
+        let weekdays = self.weekdays.as_ref().unwrap();
+
+        weekdays
+            .iter()
+            .copied()
+            .find(|day| day.number_from_monday() > current.number_from_monday())
+            .unwrap_or(weekdays[0])
     }
 
     /// puts 28/29/30 if date is absent in given month
@@ -62,16 +67,15 @@ impl Task {
         &self,
         from_time: DateTime<Local>,
         year: i32,
-        month: u32
+        month: u32,
     ) -> DateTime<Local> {
         let start_day = self.start.day();
 
         // Equivalent to calendar.monthrange(year, month)[1]
         let next_month = if month == 12 { 1 } else { month + 1 };
         let next_year = if month == 12 { year + 1 } else { year };
-        let last_day = (NaiveDate::from_ymd_opt(next_year, next_month, 1).unwrap()
-            - Duration::days(1))
-        .day();
+        let last_day =
+            (NaiveDate::from_ymd_opt(next_year, next_month, 1).unwrap() - Duration::days(1)).day();
 
         let day = start_day.min(last_day);
 
@@ -84,15 +88,25 @@ impl Task {
     }
 
     /// Keeps Feb 29 recurrences valid by falling back to Feb 28 on non-leap years.
-    fn safe_replace_year(
-        &self,
-        dt: DateTime<Local>,
-        year: i32
-    ) -> DateTime<Local> {
-        if dt.month() == 2 && dt.day() == 29 {
-            return dt.with_day(28).unwrap();
-        }
-        return dt.with_day(self.start.day()).unwrap();
+    fn safe_replace_year(&self, dt: DateTime<Local>, year: i32) -> DateTime<Local> {
+        let day = if dt.month() == 2 && dt.day() == 29 {
+            if year % 400 == 0 || (year % 4 == 0 && year % 100 != 0) {
+                29
+            } else {
+                28
+            }
+        } else {
+            dt.day()
+        };
+
+        // Set day to 1 before changing year, otherwise Feb 29 -> non-leap year
+        // makes with_year fail and unwrap panic before with_day(28) can run.
+        dt.with_day(1)
+            .unwrap()
+            .with_year(year)
+            .unwrap()
+            .with_day(day)
+            .unwrap()
     }
 
     fn handle_monthly_repeat(&self, from_time: DateTime<Local>) -> DateTime<Local> {
@@ -109,20 +123,18 @@ impl Task {
                 let total_months = from_time.month() + self.interval;
                 let new_year = from_time.year() + (total_months as i32 - 1) / 12;
                 let new_month = (total_months - 1) % 12 + 1;
-                let mut new = from_time
-                    .with_year(new_year)
-                    .unwrap()
-                    .with_month(new_month)
-                    .unwrap()
-                    .with_day(1)
-                    .unwrap();
 
                 match week {
                     Week::Last => {
                         // Find the 1st of the following month and step back 1 day to get the last day of `new_month`
                         let next_month = if new_month == 12 { 1 } else { new_month + 1 };
-                        let next_year = if new_month == 12 { new_year + 1 } else { new_year };
-                        let last_day = NaiveDate::from_ymd_opt(next_year, next_month, 1).unwrap() - Duration::days(1);
+                        let next_year = if new_month == 12 {
+                            new_year + 1
+                        } else {
+                            new_year
+                        };
+                        let last_day = NaiveDate::from_ymd_opt(next_year, next_month, 1).unwrap()
+                            - Duration::days(1);
 
                         // Calculate days to step back to hit `day`
                         let days_back = (last_day.weekday().num_days_from_monday() as i64
@@ -135,19 +147,22 @@ impl Task {
                             .and_time(from_time.time())
                             .and_local_timezone(Local)
                             .unwrap()
-                    },
+                    }
                     _ => {
+                        // Set day to 1 first, so a Feb 29 from_time does not make
+                        // with_year panic on a non-leap target year.
                         let mut new = from_time
+                            .with_day(1)
+                            .unwrap()
                             .with_year(new_year)
                             .unwrap()
                             .with_month(new_month)
-                            .unwrap()
-                            .with_day(1)
                             .unwrap();
 
                         // Align to the first occurrence of `day` in the month
                         let days_to_add = (day.num_days_from_monday() as i64
-                            - new.weekday().num_days_from_monday() as i64 + 7)
+                            - new.weekday().num_days_from_monday() as i64
+                            + 7)
                             % 7;
                         new += Duration::days(days_to_add);
 
@@ -170,9 +185,12 @@ impl Task {
                 let next_day = self.get_next_weekday(current).num_days_from_monday();
                 let current = current.num_days_from_monday();
 
-                let mut delta = (next_day - current) % 7 | 7;
+                let mut delta = (next_day + 7 - current) % 7;
+                if delta == 0 {
+                    delta = 7;
+                }
                 if current > next_day {
-                    delta += (self.interval - 1) * 7
+                    delta += (self.interval - 1) * 7;
                 }
                 from_time + Duration::days(delta as i64)
             }
@@ -180,7 +198,7 @@ impl Task {
             Frequency::Year => {
                 let year = from_time.year() + self.interval as i32;
                 self.safe_replace_year(from_time, year)
-            },
+            }
         }
     }
 
@@ -198,6 +216,9 @@ impl Task {
         end: Option<End>,
     ) -> Result<Self, String> {
         // Validation
+        if interval == 0 {
+            return Err("interval must be > 0".into());
+        }
         match (&frequency, &weekdays, &monthly_mode) {
             (Frequency::Week, None, _) => return Err("Weekdays required for weekly tasks".into()),
             (Frequency::Month, _, None) => {
@@ -208,6 +229,9 @@ impl Task {
             }
             (f, _, Some(_)) if *f != Frequency::Month => {
                 return Err("Monthly mode only valid for monthly tasks".into());
+            }
+            (_, Some(wd), _) if wd.is_empty() => {
+                return Err("Weekdays cannot be empty for weekly tasks".into());
             }
             _ => {}
         }
@@ -273,7 +297,7 @@ impl Task {
         self.expiry = self.generate_next_time(self.next_occurrence);
     }
 
-    pub fn mark_done (&mut self) {
+    pub fn mark_done(&mut self) {
         self.advance_schedule();
         self.complete_count += 1;
     }
@@ -295,7 +319,7 @@ impl Task {
     }
 
     pub fn from_str(data: &str) -> Result<Vec<Self>, String> {
-        serde_json::from_str(data).expect("JSON was not well-formatted")
+        serde_json::from_str(data).map_err(|e| e.to_string())
     }
 }
 
