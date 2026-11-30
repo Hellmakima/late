@@ -19,6 +19,7 @@ use_aapt2 = true
 package = "com.hellmakima.late"
 apk_name = "late"
 java_sources = "src/java"
+resources = "res"
 strip = "strip"
 
 [package.metadata.android.application]

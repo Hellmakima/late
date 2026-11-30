@@ -145,6 +145,23 @@ cargo run
 adb logcat -s late-trace
 ```
 
+Long foreground builds get interrupted here. Run them detached and read the
+log instead:
+
+```sh
+rm -rf target && echo cleaned
+# cleaned
+
+setsid nohup cargo apk2 build --lib > ~/.cache/late-apk-build.log 2>&1 &
+echo "started pid=$!"
+# started pid=6036
+
+sleep 110; tail -30 ~/.cache/late-apk-build.log
+```
+
+`rm -rf target` first also avoids the stale `classes.dex` failure. A cold build
+takes about 110s; use a shorter sleep for incremental builds.
+
 ## 8. Gotchas
 
 - Always pass `--lib`. Plain `cargo apk2 build` also tries the CLI bin and
