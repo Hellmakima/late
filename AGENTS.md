@@ -106,6 +106,7 @@ The on-disk format is the Java schema, not the old Rust/serde one:
   "next_occurrence": "...",
   "expiry": "...",
   "complete_count": 0,
+  "scheduled_count": 1,
   "interval": 1,
   "frequency": "day",
   "weekdays": ["MONDAY"],
@@ -118,6 +119,10 @@ The on-disk format is the Java schema, not the old Rust/serde one:
 `java.time.DayOfWeek` names or `null`. `monthly_mode` and `end` are
 `{"kind": ...}` objects or `null`. Timestamps are ISO-8601 with zone via
 `ZonedDateTime.toString()`.
+
+`End.count` limits the number of occurrences, not completions. `scheduled_count`
+counts occurrences from `start` (1 for the first). When it exceeds `end.count`,
+`is_active` becomes false. `End.date` never changes `is_active`.
 
 Old data is not compatible: `Tasks.json` (capital `"Month"`, `{"Week":"First"}`)
 is a Rust/serde dump, and `tasks.json` is the old Python format.

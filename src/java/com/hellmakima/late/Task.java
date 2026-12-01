@@ -101,6 +101,7 @@ public class Task {
     private ZonedDateTime next_occurrence;
     private ZonedDateTime expiry;
     private int complete_count;
+    private int scheduled_count;
     private int interval;
     private Frequency frequency;
     private List<DayOfWeek> weekdays;
@@ -124,6 +125,15 @@ public class Task {
 
     public int get_complete_count() {
         return complete_count;
+    }
+
+    /** How many occurrences have been scheduled since `start`, including the first. */
+    public int get_scheduled_count() {
+        return scheduled_count;
+    }
+
+    public boolean is_active() {
+        return is_active;
     }
 
     public ZonedDateTime get_next_occurrence() {
@@ -225,10 +235,13 @@ public class Task {
 
         task.next_occurrence = start;
         task.expiry = task.generate_next_time(start);
+        task.scheduled_count = 1;
         while (task.expiry.isBefore(now)) {
             task.next_occurrence = task.expiry;
             task.expiry = task.generate_next_time(task.next_occurrence);
+            task.scheduled_count += 1;
         }
+        task.update_active();
 
         return task;
     }
@@ -240,6 +253,15 @@ public class Task {
     public void advance_schedule() {
         next_occurrence = generate_next_time(next_occurrence);
         expiry = generate_next_time(next_occurrence);
+        scheduled_count += 1;
+        update_active();
+    }
+
+    /** A count end is a limit on occurrences, never on completions. */
+    private void update_active() {
+        if (end != null && end.kind == End.Kind.count && scheduled_count > end.count) {
+            is_active = false;
+        }
     }
 
     public void mark_done() {
@@ -424,6 +446,7 @@ public class Task {
         json.put("next_occurrence", next_occurrence.toString());
         json.put("expiry", expiry.toString());
         json.put("complete_count", complete_count);
+        json.put("scheduled_count", scheduled_count);
         json.put("interval", interval);
         json.put("frequency", frequency.name());
 
@@ -474,6 +497,7 @@ public class Task {
         task.next_occurrence = ZonedDateTime.parse(json.getString("next_occurrence"));
         task.expiry = ZonedDateTime.parse(json.getString("expiry"));
         task.complete_count = json.getInt("complete_count");
+        task.scheduled_count = json.optInt("scheduled_count", 1);
         task.interval = json.getInt("interval");
         task.frequency = Frequency.valueOf(json.getString("frequency"));
 

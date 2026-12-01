@@ -42,6 +42,7 @@ public final class TaskScheduleTest {
         daily_cases();
         end_date_cases();
         state_cases();
+        count_end_cases();
         validation_cases();
         json_cases();
 
@@ -581,6 +582,77 @@ public final class TaskScheduleTest {
     }
 
     // ------------------------------------------------------------------
+    // Count end
+    // ------------------------------------------------------------------
+
+    private static void count_end_cases() {
+        // Checks: count 3 stays active for the first three occurrences and
+        //         flips inactive when a fourth would be scheduled.
+        // Input: daily task, end count 3, now 2027-01-01 00:00, mark_done 3x.
+        // Output: scheduled_count 1,2,3,4 and active true,true,true,false.
+        Task three = Task.create("three", null, null, START, null, 1, Task.Frequency.day,
+                null, null, Task.End.count(3), NOW);
+        check("count end: initial scheduled", 1, three.get_scheduled_count());
+        check("count end: initial active", true, three.is_active());
+        three.mark_done();
+        check("count end: scheduled after 1", 2, three.get_scheduled_count());
+        check("count end: active after 1", true, three.is_active());
+        three.mark_done();
+        check("count end: scheduled after 2", 3, three.get_scheduled_count());
+        check("count end: active after 2", true, three.is_active());
+        three.mark_done();
+        check("count end: scheduled after 3", 4, three.get_scheduled_count());
+        check("count end: inactive after 3", false, three.is_active());
+
+        // Checks: count 1 flips inactive on the first advance.
+        // Input: daily task, end count 1, mark_done once.
+        // Output: scheduled_count 2, inactive.
+        Task one = Task.create("one", null, null, START, null, 1, Task.Frequency.day,
+                null, null, Task.End.count(1), NOW);
+        check("count end: one initial scheduled", 1, one.get_scheduled_count());
+        check("count end: one initial active", true, one.is_active());
+        one.mark_done();
+        check("count end: one scheduled after mark", 2, one.get_scheduled_count());
+        check("count end: one inactive after mark", false, one.is_active());
+
+        // Checks: creating from a past start counts the skipped occurrences,
+        //         and deactivates when the count is already exceeded.
+        // Input: daily start 2027-01-01 09:00, now 2027-01-05 12:00, count 3.
+        // Output: scheduled_count 5 (Jan 5 is the fifth), inactive.
+        Task late = Task.create("late", null, null, START, null, 1, Task.Frequency.day,
+                null, null, Task.End.count(3), at(2027, 1, 5, 12, 0));
+        check("count end: catch up scheduled", 5, late.get_scheduled_count());
+        check("count end: catch up inactive", false, late.is_active());
+
+        // Checks: an end date never flips is_active.
+        // Input: daily task, end date 2027-01-02 09:00, mark_done once.
+        // Output: scheduled_count 2, still active.
+        Task dated = Task.create("dated", null, null, START, null, 1,
+                Task.Frequency.day, null, null,
+                Task.End.date(at(2027, 1, 2, 9, 0)), NOW);
+        check("count end: date initial active", true, dated.is_active());
+        dated.mark_done();
+        check("count end: date after mark scheduled", 2, dated.get_scheduled_count());
+        check("count end: date after mark active", true, dated.is_active());
+
+        // Checks: no end keeps the task active forever.
+        // Input: daily task with no end, mark_done once.
+        // Output: scheduled_count 2, still active.
+        Task open = Task.create("open", null, null, START, null, 1,
+                Task.Frequency.day, null, null, null, NOW);
+        open.mark_done();
+        check("count end: open scheduled after mark", 2, open.get_scheduled_count());
+        check("count end: open active after mark", true, open.is_active());
+
+        // Checks: an inactive task and its counter survive a JSON round trip.
+        // Input: count 1 task after one mark_done.
+        // Output: inactive, scheduled_count 2.
+        List<Task> back = Task.from_str(Task.to_str(Collections.singletonList(one)));
+        check("count end: inactive survives json", false, back.get(0).is_active());
+        check("count end: counter survives json", 2, back.get(0).get_scheduled_count());
+    }
+
+    // ------------------------------------------------------------------
     // Validation
     // ------------------------------------------------------------------
 
@@ -644,6 +716,7 @@ public final class TaskScheduleTest {
         check("json: size", 1, back.size());
         check("json: name", "backup", back.get(0).get_name());
         check("json: complete_count", 2, back.get(0).get_complete_count());
+        check("json: scheduled_count", 1, back.get(0).get_scheduled_count());
         check("json: next_occurrence", task.get_next_occurrence(),
                 back.get(0).get_next_occurrence());
         check("json: expiry", task.get_expiry(), back.get(0).get_expiry());

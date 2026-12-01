@@ -101,6 +101,7 @@ exists.
 ## Decisions
 
 - Expiry is the next occurrence for every frequency; daily tasks have no special case.
+- `End.count` is a limit on occurrences, not completions. `scheduled_count` counts from `start`; when it exceeds the count, `is_active` becomes false.
 - No GUI to create, edit or delete tasks yet.
 - The task JSON file is the backup and import format.
 - The CLI is a host-only tool for testing and backups; it is not in the APK.
