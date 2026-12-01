@@ -130,6 +130,10 @@ public class Task {
         return next_occurrence;
     }
 
+    public ZonedDateTime get_expiry() {
+        return expiry;
+    }
+
     // ------------------------------------------------------------------
     // Construction
     // ------------------------------------------------------------------
@@ -255,7 +259,10 @@ public class Task {
 
     /** Advances occurrences from `next_occurrence` until finding the first future time. */
     public ZonedDateTime get_valid_next_time() {
-        ZonedDateTime now = ZonedDateTime.now();
+        return get_valid_next_time(ZonedDateTime.now());
+    }
+
+    ZonedDateTime get_valid_next_time(ZonedDateTime now) {
         ZonedDateTime next = next_occurrence;
 
         while (!next.isAfter(now)) {
@@ -290,18 +297,20 @@ public class Task {
 
     /** Keeps Feb 29 recurrences valid by falling back to Feb 28 on non-leap years. */
     private ZonedDateTime safe_replace_year(ZonedDateTime dt, int year) {
-        int day = dt.getDayOfMonth();
-        if (dt.getMonthValue() == 2 && day == 29) {
-            if (year % 400 == 0 || (year % 4 == 0 && year % 100 != 0)) {
-                day = 29;
-            } else {
-                day = 28;
-            }
+        // Use the start day, not the current one, otherwise the first Feb 28
+        // clamp would keep the recurrence on the 28th forever.
+        int day = start.getDayOfMonth();
+        if (dt.getMonthValue() == 2 && day == 29 && !is_leap_year(year)) {
+            day = 28;
         }
 
         // Set day to 1 before changing the year, otherwise Feb 29 to a non-leap year
         // would make withYear throw before withDayOfMonth(28) could run.
         return dt.withDayOfMonth(1).withYear(year).withDayOfMonth(day);
+    }
+
+    private static boolean is_leap_year(int year) {
+        return year % 400 == 0 || (year % 4 == 0 && year % 100 != 0);
     }
 
     private ZonedDateTime handle_monthly_repeat(ZonedDateTime from_time) {
@@ -367,7 +376,9 @@ public class Task {
                 if (delta == 0) {
                     delta = 7;
                 }
-                if (current_day > next_day) {
+                // A single weekday list never has `current < next` after the wrap,
+                // so `>=` is what makes `interval` apply to that case too.
+                if (current_day >= next_day) {
                     delta += (interval - 1) * 7;
                 }
                 return from_time.plusDays(delta);

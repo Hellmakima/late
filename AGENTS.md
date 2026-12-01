@@ -138,9 +138,12 @@ CLI is not part of the APK.
 Default file is `Tasks.json` in the current directory.
 
 `./test.sh` runs `TaskScheduleTest`, the Java translation of the old Python
-`src/tests/test.py`. It exercises weekly, daily, monthly-date and yearly-end
-schedules, prints every occurrence, and exits non-zero on a failure. It needs
-the same org.json jar as the CLI.
+`src/tests/test.py` plus extra coverage. It covers weekly intervals and single
+weekdays, monthly fixed-date overflow (31st, 30th, 29th), monthly
+week-of-month (first to last), yearly Feb 29 and Dec 31, daily intervals, end
+count and end date, complete_count and mark_done state, validation errors, and
+JSON round trips. It prints every check and exits non-zero on a failure. It
+needs the same org.json jar as the CLI.
 
 ## 8. Commands
 

@@ -7,15 +7,17 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
- * Translation of the old Python `src/tests/test.py`.
+ * Schedule tests. The first four cases are the translation of the old Python
+ * `src/tests/test.py`; the rest cover intervals, week modes, month-end
+ * overflows, leap years, end conditions, state changes and validation.
  *
- * Each case builds a task, walks its occurrences from `next_occurrence` with
- * `generate_next_time`, and compares the result with the expected times from
- * the Python test. Run with ./test.sh. Exits non-zero on the first failure so
- * the runner notices.
+ * Every case is written as data: a name, the inputs it builds, and the exact
+ * expected output. Run with ./test.sh. Exits non-zero on any failure.
  */
 public final class TaskScheduleTest {
 
@@ -23,153 +25,650 @@ public final class TaskScheduleTest {
     private static final DateTimeFormatter SHOW =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss EEEE");
 
-    private static final class Case {
-        final String name;
-        final Task task;
-        final int limit;
-        final ZonedDateTime end;
-        final List<ZonedDateTime> expected;
+    private static final ZonedDateTime START = at(2027, 1, 1, 9, 0);
+    private static final ZonedDateTime NOW = at(2027, 1, 1, 0, 0);
 
-        Case(String name, Task task, int limit, ZonedDateTime end, List<ZonedDateTime> expected) {
-            this.name = name;
-            this.task = task;
-            this.limit = limit;
-            this.end = end;
-            this.expected = expected;
-        }
-    }
+    private static int passed;
+    private static int failed;
 
     private TaskScheduleTest() {
     }
 
     public static void main(String[] args) {
-        List<Case> cases = cases();
-        int failed = 0;
+        weekly_cases();
+        monthly_date_cases();
+        monthly_week_cases();
+        yearly_cases();
+        daily_cases();
+        end_date_cases();
+        state_cases();
+        validation_cases();
+        json_cases();
 
-        for (Case item : cases) {
-            List<ZonedDateTime> actual = occurrences(item.task, item.limit, item.end);
-
-            System.out.println(item.name + ":");
-            for (ZonedDateTime time : actual) {
-                System.out.println("  " + SHOW.format(time));
-            }
-
-            if (!actual.equals(item.expected)) {
-                failed++;
-                System.out.println("  FAIL");
-                System.out.println("  expected: " + format(item.expected));
-                System.out.println("  actual:   " + format(actual));
-                continue;
-            }
-            if (item.task.is_done()) {
-                failed++;
-                System.out.println("  FAIL: task should not be done");
-                continue;
-            }
-            System.out.println("  ok");
-        }
-
+        System.out.println();
+        System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) {
-            System.out.println(failed + " case(s) failed");
             System.exit(1);
         }
-        System.out.println(cases.size() + " case(s) passed");
     }
 
-    private static List<Case> cases() {
-        List<Case> cases = new ArrayList<>();
+    // ------------------------------------------------------------------
+    // Weekly
+    // ------------------------------------------------------------------
 
-        // every second monday and tuesday
-        cases.add(new Case(
-                "every_second_monday_and_tuesday",
-                Task.create(
-                        "test", null, null,
-                        at(2027, 1, 1, 9, 0),
-                        null,
-                        2,
-                        Task.Frequency.week,
+    private static void weekly_cases() {
+        // Checks: the start day is the first occurrence, then the task lands on
+        //         Monday and Tuesday of every second week.
+        // Input: start Fri 2027-01-01 09:00, interval 2, weekdays [MON, TUE],
+        //        end count 8, now 2027-01-01 00:00.
+        // Output: the start, then Mon/Tue pairs two weeks apart, 8 occurrences.
+        schedule(
+                "weekly: every second monday and tuesday",
+                Task.create("test", null, null, START, null, 2, Task.Frequency.week,
                         Arrays.asList(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
-                        null,
-                        Task.End.count(8),
-                        at(2027, 1, 1, 0, 0)),
-                8,
-                null,
-                times(
-                        at(2027, 1, 1, 9, 0),
-                        at(2027, 1, 11, 9, 0),
-                        at(2027, 1, 12, 9, 0),
-                        at(2027, 1, 25, 9, 0),
-                        at(2027, 1, 26, 9, 0),
-                        at(2027, 2, 8, 9, 0),
-                        at(2027, 2, 9, 9, 0),
-                        at(2027, 2, 22, 9, 0))));
+                        null, Task.End.count(8), NOW),
+                8, null,
+                at(2027, 1, 1, 9, 0),
+                at(2027, 1, 11, 9, 0),
+                at(2027, 1, 12, 9, 0),
+                at(2027, 1, 25, 9, 0),
+                at(2027, 1, 26, 9, 0),
+                at(2027, 2, 8, 9, 0),
+                at(2027, 2, 9, 9, 0),
+                at(2027, 2, 22, 9, 0));
 
-        // every third day
-        List<ZonedDateTime> every_third_day = new ArrayList<>();
-        for (int i = 0; i < 8; i++) {
-            every_third_day.add(at(2027, 1, 1, 9, 0).plusDays(3L * i));
-        }
-        cases.add(new Case(
-                "every_third_day",
-                Task.create(
-                        "test", null, null,
-                        at(2027, 1, 1, 9, 0),
-                        null,
-                        3,
-                        Task.Frequency.day,
-                        null,
-                        null,
-                        Task.End.count(8),
-                        at(2027, 1, 1, 0, 0)),
-                8,
-                null,
-                every_third_day));
+        // Checks: interval 1 walks every listed weekday in order and wraps to
+        //         the next week.
+        // Input: start Mon 2027-01-04 09:00, interval 1, weekdays [MON, WED, FRI],
+        //        end count 9.
+        // Output: Mon/Wed/Fri for three weeks.
+        schedule(
+                "weekly: interval 1 mon wed fri",
+                Task.create("test", null, null, at(2027, 1, 4, 9, 0), null, 1,
+                        Task.Frequency.week,
+                        Arrays.asList(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY),
+                        null, Task.End.count(9), at(2027, 1, 4, 0, 0)),
+                9, null,
+                at(2027, 1, 4, 9, 0),
+                at(2027, 1, 6, 9, 0),
+                at(2027, 1, 8, 9, 0),
+                at(2027, 1, 11, 9, 0),
+                at(2027, 1, 13, 9, 0),
+                at(2027, 1, 15, 9, 0),
+                at(2027, 1, 18, 9, 0),
+                at(2027, 1, 20, 9, 0),
+                at(2027, 1, 22, 9, 0));
 
-        // 30th of every 3rd month
-        cases.add(new Case(
-                "30th_of_every_3rd_month",
-                Task.create(
-                        "test", null, null,
-                        at(2026, 11, 30, 9, 0),
-                        null,
-                        3,
-                        Task.Frequency.month,
-                        null,
+        // Checks: a single weekday still skips the right number of weeks
+        //         (regression: interval used to be ignored for one weekday).
+        // Input: start Fri 2027-01-01 09:00, interval 2, weekdays [MON],
+        //        end count 4.
+        // Output: start, then every second Monday.
+        schedule(
+                "weekly: interval 2 single monday",
+                Task.create("test", null, null, START, null, 2, Task.Frequency.week,
+                        Collections.singletonList(DayOfWeek.MONDAY),
+                        null, Task.End.count(4), NOW),
+                4, null,
+                at(2027, 1, 1, 9, 0),
+                at(2027, 1, 11, 9, 0),
+                at(2027, 1, 25, 9, 0),
+                at(2027, 2, 8, 9, 0));
+
+        // Checks: interval 3 on a single weekday keeps a 21 day gap.
+        // Input: start Fri 2027-01-01 09:00, interval 3, weekdays [FRI],
+        //        end count 4.
+        // Output: every third Friday.
+        schedule(
+                "weekly: interval 3 single friday",
+                Task.create("test", null, null, START, null, 3, Task.Frequency.week,
+                        Collections.singletonList(DayOfWeek.FRIDAY),
+                        null, Task.End.count(4), NOW),
+                4, null,
+                at(2027, 1, 1, 9, 0),
+                at(2027, 1, 22, 9, 0),
+                at(2027, 2, 12, 9, 0),
+                at(2027, 3, 5, 9, 0));
+
+        // Checks: a start in the middle of a week aligns to the start week,
+        //         so the first Tuesday is in the week after next.
+        // Input: start Thu 2027-01-07 09:00, interval 2, weekdays [TUE],
+        //        end count 4.
+        // Output: start, then Tuesdays two weeks later.
+        schedule(
+                "weekly: interval 2 single tuesday from thursday start",
+                Task.create("test", null, null, at(2027, 1, 7, 9, 0), null, 2,
+                        Task.Frequency.week,
+                        Collections.singletonList(DayOfWeek.TUESDAY),
+                        null, Task.End.count(4), at(2027, 1, 7, 0, 0)),
+                4, null,
+                at(2027, 1, 7, 9, 0),
+                at(2027, 1, 19, 9, 0),
+                at(2027, 2, 2, 9, 0),
+                at(2027, 2, 16, 9, 0));
+    }
+
+    // ------------------------------------------------------------------
+    // Monthly, fixed date
+    // ------------------------------------------------------------------
+
+    private static void monthly_date_cases() {
+        // Checks: the 30th survives short months and leap years.
+        // Input: start 2026-11-30 09:00, interval 3, monthly mode date,
+        //        end count 8, now 2027-01-01 00:00.
+        // Output: 30th of every third month, Feb 28 or Feb 29.
+        schedule(
+                "monthly date: 30th of every 3rd month",
+                Task.create("test", null, null, at(2026, 11, 30, 9, 0), null, 3,
+                        Task.Frequency.month, null,
                         Task.MonthlyMode.date(at(2026, 11, 30, 9, 0)),
-                        Task.End.count(8),
-                        at(2027, 1, 1, 0, 0)),
-                8,
-                null,
-                times(
-                        at(2026, 11, 30, 9, 0),
-                        at(2027, 2, 28, 9, 0),
-                        at(2027, 5, 30, 9, 0),
-                        at(2027, 8, 30, 9, 0),
-                        at(2027, 11, 30, 9, 0),
-                        at(2028, 2, 29, 9, 0),
-                        at(2028, 5, 30, 9, 0),
-                        at(2028, 8, 30, 9, 0))));
+                        Task.End.count(8), at(2027, 1, 1, 0, 0)),
+                8, null,
+                at(2026, 11, 30, 9, 0),
+                at(2027, 2, 28, 9, 0),
+                at(2027, 5, 30, 9, 0),
+                at(2027, 8, 30, 9, 0),
+                at(2027, 11, 30, 9, 0),
+                at(2028, 2, 29, 9, 0),
+                at(2028, 5, 30, 9, 0),
+                at(2028, 8, 30, 9, 0));
 
-        // repeat until a fixed end date
-        cases.add(new Case(
-                "repeat_end_date",
-                Task.create(
-                        "test", null, null,
-                        at(2027, 1, 1, 9, 0),
-                        null,
-                        4,
-                        Task.Frequency.year,
-                        null,
-                        null,
+        // Checks: the 31st clamps to the last day of every shorter month.
+        // Input: start 2027-01-31 09:00, interval 1, monthly mode date,
+        //        end count 13.
+        // Output: 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31, 31.
+        schedule(
+                "monthly date: 31st overflow",
+                Task.create("test", null, null, at(2027, 1, 31, 9, 0), null, 1,
+                        Task.Frequency.month, null,
+                        Task.MonthlyMode.date(at(2027, 1, 31, 9, 0)),
+                        Task.End.count(13), at(2027, 1, 31, 0, 0)),
+                13, null,
+                at(2027, 1, 31, 9, 0),
+                at(2027, 2, 28, 9, 0),
+                at(2027, 3, 31, 9, 0),
+                at(2027, 4, 30, 9, 0),
+                at(2027, 5, 31, 9, 0),
+                at(2027, 6, 30, 9, 0),
+                at(2027, 7, 31, 9, 0),
+                at(2027, 8, 31, 9, 0),
+                at(2027, 9, 30, 9, 0),
+                at(2027, 10, 31, 9, 0),
+                at(2027, 11, 30, 9, 0),
+                at(2027, 12, 31, 9, 0),
+                at(2028, 1, 31, 9, 0));
+
+        // Checks: Feb 2028 takes the 31st as Feb 29, not Feb 28.
+        // Input: start 2028-01-31 09:00, interval 1, monthly mode date,
+        //        end count 3.
+        // Output: Jan 31, Feb 29 (leap), Mar 31.
+        schedule(
+                "monthly date: 31st in leap february",
+                Task.create("test", null, null, at(2028, 1, 31, 9, 0), null, 1,
+                        Task.Frequency.month, null,
+                        Task.MonthlyMode.date(at(2028, 1, 31, 9, 0)),
+                        Task.End.count(3), at(2028, 1, 31, 0, 0)),
+                3, null,
+                at(2028, 1, 31, 9, 0),
+                at(2028, 2, 29, 9, 0),
+                at(2028, 3, 31, 9, 0));
+
+        // Checks: Jan 29 clamps to Feb 28 in a non-leap year and returns to 29.
+        // Input: start 2027-01-29 09:00, interval 1, monthly mode date,
+        //        end count 3.
+        // Output: Jan 29, Feb 28, Mar 29.
+        schedule(
+                "monthly date: 29th january overflow",
+                Task.create("test", null, null, at(2027, 1, 29, 9, 0), null, 1,
+                        Task.Frequency.month, null,
+                        Task.MonthlyMode.date(at(2027, 1, 29, 9, 0)),
+                        Task.End.count(3), at(2027, 1, 29, 0, 0)),
+                3, null,
+                at(2027, 1, 29, 9, 0),
+                at(2027, 2, 28, 9, 0),
+                at(2027, 3, 29, 9, 0));
+
+        // Checks: interval 12 rolls the year once and keeps the day.
+        // Input: start 2026-11-30 09:00, interval 12, monthly mode date,
+        //        end count 3.
+        // Output: the same date for three years.
+        schedule(
+                "monthly date: interval 12",
+                Task.create("test", null, null, at(2026, 11, 30, 9, 0), null, 12,
+                        Task.Frequency.month, null,
+                        Task.MonthlyMode.date(at(2026, 11, 30, 9, 0)),
+                        Task.End.count(3), at(2026, 11, 30, 0, 0)),
+                3, null,
+                at(2026, 11, 30, 9, 0),
+                at(2027, 11, 30, 9, 0),
+                at(2028, 11, 30, 9, 0));
+    }
+
+    // ------------------------------------------------------------------
+    // Monthly, week of month
+    // ------------------------------------------------------------------
+
+    private static void monthly_week_cases() {
+        // Checks: first Monday walks every month across a year boundary.
+        // Input: start 2027-01-04 09:00 (first Monday), interval 1, week first,
+        //        end count 13.
+        // Output: the first Monday of each month into Jan 2028.
+        schedule(
+                "monthly week: first monday",
+                Task.create("test", null, null, at(2027, 1, 4, 9, 0), null, 1,
+                        Task.Frequency.month, null,
+                        Task.MonthlyMode.week(Task.Week.first),
+                        Task.End.count(13), at(2027, 1, 4, 0, 0)),
+                13, null,
+                at(2027, 1, 4, 9, 0),
+                at(2027, 2, 1, 9, 0),
+                at(2027, 3, 1, 9, 0),
+                at(2027, 4, 5, 9, 0),
+                at(2027, 5, 3, 9, 0),
+                at(2027, 6, 7, 9, 0),
+                at(2027, 7, 5, 9, 0),
+                at(2027, 8, 2, 9, 0),
+                at(2027, 9, 6, 9, 0),
+                at(2027, 10, 4, 9, 0),
+                at(2027, 11, 1, 9, 0),
+                at(2027, 12, 6, 9, 0),
+                at(2028, 1, 3, 9, 0));
+
+        // Checks: last Friday steps back from the real last day of each month.
+        // Input: start 2027-01-29 09:00 (last Friday), interval 1, week last,
+        //        end count 13.
+        // Output: the last Friday of each month into Jan 2028.
+        schedule(
+                "monthly week: last friday",
+                Task.create("test", null, null, at(2027, 1, 29, 9, 0), null, 1,
+                        Task.Frequency.month, null,
+                        Task.MonthlyMode.week(Task.Week.last),
+                        Task.End.count(13), at(2027, 1, 29, 0, 0)),
+                13, null,
+                at(2027, 1, 29, 9, 0),
+                at(2027, 2, 26, 9, 0),
+                at(2027, 3, 26, 9, 0),
+                at(2027, 4, 30, 9, 0),
+                at(2027, 5, 28, 9, 0),
+                at(2027, 6, 25, 9, 0),
+                at(2027, 7, 30, 9, 0),
+                at(2027, 8, 27, 9, 0),
+                at(2027, 9, 24, 9, 0),
+                at(2027, 10, 29, 9, 0),
+                at(2027, 11, 26, 9, 0),
+                at(2027, 12, 31, 9, 0),
+                at(2028, 1, 28, 9, 0));
+
+        // Checks: second Tuesday with interval 2 skips a month each time.
+        // Input: start 2027-01-12 09:00, interval 2, week second, end count 7.
+        // Output: second Tuesday of Jan, Mar, May, Jul, Sep, Nov, Jan 2028.
+        schedule(
+                "monthly week: second tuesday interval 2",
+                Task.create("test", null, null, at(2027, 1, 12, 9, 0), null, 2,
+                        Task.Frequency.month, null,
+                        Task.MonthlyMode.week(Task.Week.second),
+                        Task.End.count(7), at(2027, 1, 12, 0, 0)),
+                7, null,
+                at(2027, 1, 12, 9, 0),
+                at(2027, 3, 9, 9, 0),
+                at(2027, 5, 11, 9, 0),
+                at(2027, 7, 13, 9, 0),
+                at(2027, 9, 14, 9, 0),
+                at(2027, 11, 9, 9, 0),
+                at(2028, 1, 11, 9, 0));
+
+        // Checks: third Wednesday is the 3rd time that weekday appears.
+        // Input: start 2027-01-20 09:00, interval 1, week third, end count 6.
+        // Output: Jan, Feb, Mar, Apr, May, Jun third Wednesday.
+        schedule(
+                "monthly week: third wednesday",
+                Task.create("test", null, null, at(2027, 1, 20, 9, 0), null, 1,
+                        Task.Frequency.month, null,
+                        Task.MonthlyMode.week(Task.Week.third),
+                        Task.End.count(6), at(2027, 1, 20, 0, 0)),
+                6, null,
+                at(2027, 1, 20, 9, 0),
+                at(2027, 2, 17, 9, 0),
+                at(2027, 3, 17, 9, 0),
+                at(2027, 4, 21, 9, 0),
+                at(2027, 5, 19, 9, 0),
+                at(2027, 6, 16, 9, 0));
+
+        // Checks: fourth Thursday handles months with five Thursdays.
+        // Input: start 2027-01-28 09:00, interval 1, week fourth, end count 5.
+        // Output: Jan, Feb, Mar, Apr, May fourth Thursday.
+        schedule(
+                "monthly week: fourth thursday",
+                Task.create("test", null, null, at(2027, 1, 28, 9, 0), null, 1,
+                        Task.Frequency.month, null,
+                        Task.MonthlyMode.week(Task.Week.fourth),
+                        Task.End.count(5), at(2027, 1, 28, 0, 0)),
+                5, null,
+                at(2027, 1, 28, 9, 0),
+                at(2027, 2, 25, 9, 0),
+                at(2027, 3, 25, 9, 0),
+                at(2027, 4, 22, 9, 0),
+                at(2027, 5, 27, 9, 0));
+
+        // Checks: last Monday with interval 3 across a year boundary.
+        // Input: start 2026-11-30 09:00 (last Monday), interval 3, week last,
+        //        end count 4.
+        // Output: Nov 2026, Feb, May, Aug 2027.
+        schedule(
+                "monthly week: last monday interval 3",
+                Task.create("test", null, null, at(2026, 11, 30, 9, 0), null, 3,
+                        Task.Frequency.month, null,
+                        Task.MonthlyMode.week(Task.Week.last),
+                        Task.End.count(4), at(2026, 11, 30, 0, 0)),
+                4, null,
+                at(2026, 11, 30, 9, 0),
+                at(2027, 2, 22, 9, 0),
+                at(2027, 5, 31, 9, 0),
+                at(2027, 8, 30, 9, 0));
+    }
+
+    // ------------------------------------------------------------------
+    // Yearly
+    // ------------------------------------------------------------------
+
+    private static void yearly_cases() {
+        // Checks: Feb 29 falls back to Feb 28 on non-leap years and returns to
+        //         Feb 29 on the next leap year.
+        // Input: start 2024-02-29 09:00, interval 1, end count 6.
+        // Output: 29, 28, 28, 28, 29, 28.
+        schedule(
+                "yearly: feb 29 interval 1",
+                Task.create("test", null, null, at(2024, 2, 29, 9, 0), null, 1,
+                        Task.Frequency.year, null, null,
+                        Task.End.count(6), at(2024, 2, 29, 0, 0)),
+                6, null,
+                at(2024, 2, 29, 9, 0),
+                at(2025, 2, 28, 9, 0),
+                at(2026, 2, 28, 9, 0),
+                at(2027, 2, 28, 9, 0),
+                at(2028, 2, 29, 9, 0),
+                at(2029, 2, 28, 9, 0));
+
+        // Checks: interval 4 stays on leap years.
+        // Input: start 2024-02-29 09:00, interval 4, end count 3.
+        // Output: 2024, 2028, 2032 all on Feb 29.
+        schedule(
+                "yearly: feb 29 interval 4",
+                Task.create("test", null, null, at(2024, 2, 29, 9, 0), null, 4,
+                        Task.Frequency.year, null, null,
+                        Task.End.count(3), at(2024, 2, 29, 0, 0)),
+                3, null,
+                at(2024, 2, 29, 9, 0),
+                at(2028, 2, 29, 9, 0),
+                at(2032, 2, 29, 9, 0));
+
+        // Checks: a year-end date rolls over correctly.
+        // Input: start 2026-12-31 09:00, interval 1, end count 3.
+        // Output: Dec 31 for three years.
+        schedule(
+                "yearly: dec 31 interval 1",
+                Task.create("test", null, null, at(2026, 12, 31, 9, 0), null, 1,
+                        Task.Frequency.year, null, null,
+                        Task.End.count(3), at(2026, 12, 31, 0, 0)),
+                3, null,
+                at(2026, 12, 31, 9, 0),
+                at(2027, 12, 31, 9, 0),
+                at(2028, 12, 31, 9, 0));
+
+        // Checks: a fixed end date stops a yearly task before the next one.
+        // Input: start 2027-01-01 09:00, interval 4, end date 2034-01-01 09:00.
+        // Output: 2027 and 2031 only.
+        schedule(
+                "yearly: repeat end date",
+                Task.create("test", null, null, at(2027, 1, 1, 9, 0), null, 4,
+                        Task.Frequency.year, null, null,
                         Task.End.date(at(2034, 1, 1, 9, 0)),
                         at(2027, 1, 1, 0, 0)),
-                1000,
-                at(2034, 1, 1, 9, 0),
-                times(
-                        at(2027, 1, 1, 9, 0),
-                        at(2031, 1, 1, 9, 0))));
+                1000, at(2034, 1, 1, 9, 0),
+                at(2027, 1, 1, 9, 0),
+                at(2031, 1, 1, 9, 0));
+    }
 
-        return cases;
+    // ------------------------------------------------------------------
+    // Daily
+    // ------------------------------------------------------------------
+
+    private static void daily_cases() {
+        // Checks: every third day keeps the clock time.
+        // Input: start 2027-01-01 09:00, interval 3, end count 8.
+        // Output: start plus 3 days, eight times.
+        schedule(
+                "daily: every third day",
+                Task.create("test", null, null, START, null, 3, Task.Frequency.day,
+                        null, null, Task.End.count(8), NOW),
+                8, null,
+                at(2027, 1, 1, 9, 0),
+                at(2027, 1, 4, 9, 0),
+                at(2027, 1, 7, 9, 0),
+                at(2027, 1, 10, 9, 0),
+                at(2027, 1, 13, 9, 0),
+                at(2027, 1, 16, 9, 0),
+                at(2027, 1, 19, 9, 0),
+                at(2027, 1, 22, 9, 0));
+
+        // Checks: a multi-day interval crosses the new year.
+        // Input: start 2026-12-30 09:00, interval 5, end count 4.
+        // Output: Dec 30, Jan 4, Jan 9, Jan 14.
+        schedule(
+                "daily: interval 5 across new year",
+                Task.create("test", null, null, at(2026, 12, 30, 9, 0), null, 5,
+                        Task.Frequency.day, null, null,
+                        Task.End.count(4), at(2026, 12, 30, 0, 0)),
+                4, null,
+                at(2026, 12, 30, 9, 0),
+                at(2027, 1, 4, 9, 0),
+                at(2027, 1, 9, 9, 0),
+                at(2027, 1, 14, 9, 0));
+
+        // Checks: a count of 1 produces exactly one occurrence.
+        // Input: start 2027-01-01 09:00, interval 1, end count 1.
+        // Output: just the start.
+        schedule(
+                "daily: end count 1",
+                Task.create("test", null, null, START, null, 1, Task.Frequency.day,
+                        null, null, Task.End.count(1), NOW),
+                1, null,
+                at(2027, 1, 1, 9, 0));
+    }
+
+    // ------------------------------------------------------------------
+    // Fixed end dates
+    // ------------------------------------------------------------------
+
+    private static void end_date_cases() {
+        // Checks: the occurrence exactly on the end date is kept.
+        // Input: start 2027-01-01 09:00, interval 2, end date 2027-01-05 09:00.
+        // Output: Jan 1, Jan 3, Jan 5.
+        schedule(
+                "end date: exact match is included",
+                Task.create("test", null, null, START, null, 2, Task.Frequency.day,
+                        null, null, Task.End.date(at(2027, 1, 5, 9, 0)), NOW),
+                1000, at(2027, 1, 5, 9, 0),
+                at(2027, 1, 1, 9, 0),
+                at(2027, 1, 3, 9, 0),
+                at(2027, 1, 5, 9, 0));
+
+        // Checks: an occurrence after the end date is dropped, even when the
+        //         previous one was before it.
+        // Input: start 2027-01-31 09:00, interval 1, monthly date, end date
+        //        2027-03-01 09:00.
+        // Output: Jan 31 and Feb 28 only.
+        schedule(
+                "end date: stops before next occurrence",
+                Task.create("test", null, null, at(2027, 1, 31, 9, 0), null, 1,
+                        Task.Frequency.month, null,
+                        Task.MonthlyMode.date(at(2027, 1, 31, 9, 0)),
+                        Task.End.date(at(2027, 3, 1, 9, 0)),
+                        at(2027, 1, 31, 0, 0)),
+                1000, at(2027, 3, 1, 9, 0),
+                at(2027, 1, 31, 9, 0),
+                at(2027, 2, 28, 9, 0));
+    }
+
+    // ------------------------------------------------------------------
+    // State
+    // ------------------------------------------------------------------
+
+    private static void state_cases() {
+        // Checks: an existing complete_count is kept on creation.
+        // Input: daily task created with complete_count 3.
+        // Output: count 3, is_done true.
+        Task done = Task.create("done", null, null, START, 3, 1, Task.Frequency.day,
+                null, null, null, NOW);
+        check("state: complete_count preserved", 3, done.get_complete_count());
+        check("state: is_done with count 3", true, done.is_done());
+
+        // Checks: mark_done advances the schedule and increments the count.
+        // Input: daily task from 2027-01-01 09:00, mark_done twice.
+        // Output: count 2, next occurrence 2027-01-03 09:00.
+        Task marked = Task.create("marked", null, null, START, null, 1,
+                Task.Frequency.day, null, null, null, NOW);
+        marked.mark_done();
+        marked.mark_done();
+        check("state: count after 2 marks", 2, marked.get_complete_count());
+        check("state: next after 2 marks", at(2027, 1, 3, 9, 0),
+                marked.get_next_occurrence());
+
+        // Checks: get_valid_next_time skips occurrences that are not in the
+        //         future.
+        // Input: daily task from 2026-01-01 09:00, now 2026-01-05 12:00.
+        // Output: next_occurrence 2026-01-05 09:00, valid next 2026-01-06 09:00.
+        Task old = Task.create("old", null, null, at(2026, 1, 1, 9, 0), null, 1,
+                Task.Frequency.day, null, null, null, at(2026, 1, 5, 12, 0));
+        check("state: daily keeps today's date", at(2026, 1, 5, 9, 0),
+                old.get_next_occurrence());
+        check("state: valid next skips today", at(2026, 1, 6, 9, 0),
+                old.get_valid_next_time(at(2026, 1, 5, 12, 0)));
+
+        // Checks: a daily task expires at 23:59 on its occurrence day.
+        // Input: daily task from 2027-01-01 08:00.
+        // Output: next 08:00, expiry 23:59 the same day.
+        Task daily = Task.create("daily", null, null, at(2027, 1, 1, 8, 0), null, 1,
+                Task.Frequency.day, null, null, null, NOW);
+        check("state: daily next", at(2027, 1, 1, 8, 0),
+                daily.get_next_occurrence());
+        check("state: daily expiry midnight", at(2027, 1, 1, 23, 59),
+                daily.get_expiry());
+
+        // Checks: marking a monthly week task advances by one month.
+        // Input: first Monday 2027-01-04 09:00, mark_done.
+        // Output: next 2027-02-01 09:00, count 1.
+        Task monthly = Task.create("monthly", null, null, at(2027, 1, 4, 9, 0), null, 1,
+                Task.Frequency.month, null,
+                Task.MonthlyMode.week(Task.Week.first), null, at(2027, 1, 4, 0, 0));
+        monthly.mark_done();
+        check("state: monthly next after mark", at(2027, 2, 1, 9, 0),
+                monthly.get_next_occurrence());
+        check("state: monthly count after mark", 1, monthly.get_complete_count());
+    }
+
+    // ------------------------------------------------------------------
+    // Validation
+    // ------------------------------------------------------------------
+
+    private static void validation_cases() {
+        // Checks: interval 0 is rejected.
+        expect_error(
+                "validation: interval 0",
+                () -> Task.create("x", null, null, START, null, 0, Task.Frequency.day,
+                        null, null, null, NOW),
+                "interval must be > 0");
+
+        // Checks: a weekly task without weekdays is rejected.
+        expect_error(
+                "validation: weekly without weekdays",
+                () -> Task.create("x", null, null, START, null, 1, Task.Frequency.week,
+                        null, null, null, NOW),
+                "Weekdays required for weekly tasks");
+
+        // Checks: a monthly task without a monthly mode is rejected.
+        expect_error(
+                "validation: monthly without mode",
+                () -> Task.create("x", null, null, START, null, 1, Task.Frequency.month,
+                        null, null, null, NOW),
+                "Monthly mode required for monthly tasks");
+
+        // Checks: weekdays on a non-weekly task are rejected.
+        expect_error(
+                "validation: weekdays on daily",
+                () -> Task.create("x", null, null, START, null, 1, Task.Frequency.day,
+                        Collections.singletonList(DayOfWeek.MONDAY), null, null, NOW),
+                "Weekdays only valid for weekly tasks");
+
+        // Checks: a monthly mode on a non-monthly task is rejected.
+        expect_error(
+                "validation: mode on yearly",
+                () -> Task.create("x", null, null, START, null, 1, Task.Frequency.year,
+                        null, Task.MonthlyMode.week(Task.Week.first), null, NOW),
+                "Monthly mode only valid for monthly tasks");
+
+        // Checks: an empty weekday list is rejected.
+        expect_error(
+                "validation: empty weekdays",
+                () -> Task.create("x", null, null, START, null, 1, Task.Frequency.week,
+                        new ArrayList<DayOfWeek>(), null, null, NOW),
+                "Weekdays cannot be empty for weekly tasks");
+    }
+
+    // ------------------------------------------------------------------
+    // JSON
+    // ------------------------------------------------------------------
+
+    private static void json_cases() {
+        // Checks: a monthly week task with an end count survives a JSON round trip.
+        // Input: last Friday monthly task, complete_count 2, end count 5.
+        // Output: all fields and the re-serialized string match.
+        Task task = Task.create("backup", "desc", null, at(2027, 1, 29, 9, 0), 2, 1,
+                Task.Frequency.month, null,
+                Task.MonthlyMode.week(Task.Week.last), Task.End.count(5),
+                at(2027, 1, 29, 0, 0));
+        List<Task> back = Task.from_str(Task.to_str(Collections.singletonList(task)));
+        check("json: size", 1, back.size());
+        check("json: name", "backup", back.get(0).get_name());
+        check("json: complete_count", 2, back.get(0).get_complete_count());
+        check("json: next_occurrence", task.get_next_occurrence(),
+                back.get(0).get_next_occurrence());
+        check("json: expiry", task.get_expiry(), back.get(0).get_expiry());
+        check("json: stable reserialize", Task.to_str(Collections.singletonList(task)),
+                Task.to_str(back));
+
+        // Checks: weekly weekdays survive a round trip in sorted order.
+        // Input: weekly task, interval 2, weekdays [MON, WED], no end.
+        // Output: the re-serialized string matches.
+        Task weekly = Task.create("weekly", null, null, at(2027, 1, 4, 9, 0), null, 2,
+                Task.Frequency.week,
+                Arrays.asList(DayOfWeek.WEDNESDAY, DayOfWeek.MONDAY),
+                null, null, at(2027, 1, 4, 0, 0));
+        List<Task> reloaded = Task.from_str(Task.to_str(Collections.singletonList(weekly)));
+        check("json: weekly stable reserialize", Task.to_str(Collections.singletonList(weekly)),
+                Task.to_str(reloaded));
+    }
+
+    // ------------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------------
+
+    private static void schedule(String name, Task task, int limit, ZonedDateTime end,
+            ZonedDateTime... expected) {
+        List<ZonedDateTime> actual = occurrences(task, limit, end);
+        List<ZonedDateTime> want = Arrays.asList(expected);
+
+        if (want.equals(actual)) {
+            passed++;
+            System.out.println("ok   " + name + " (" + actual.size() + ")");
+        } else {
+            failed++;
+            System.out.println("FAIL " + name);
+            System.out.println("  expected: " + format(want));
+            System.out.println("  actual:   " + format(actual));
+        }
+
+        check(name + " not done", false, task.is_done());
     }
 
     private static List<ZonedDateTime> occurrences(Task task, int limit, ZonedDateTime end) {
@@ -185,12 +684,30 @@ public final class TaskScheduleTest {
         return out;
     }
 
-    private static ZonedDateTime at(int year, int month, int day, int hour, int minute) {
-        return LocalDateTime.of(year, month, day, hour, minute).atZone(ZONE);
+    private static void expect_error(String name, Runnable action, String message) {
+        try {
+            action.run();
+            failed++;
+            System.out.println("FAIL " + name + ": no exception");
+        } catch (IllegalArgumentException e) {
+            check(name, message, e.getMessage());
+        }
     }
 
-    private static List<ZonedDateTime> times(ZonedDateTime... values) {
-        return new ArrayList<>(Arrays.asList(values));
+    private static void check(String name, Object expected, Object actual) {
+        if (Objects.equals(expected, actual)) {
+            passed++;
+            System.out.println("ok   " + name);
+        } else {
+            failed++;
+            System.out.println("FAIL " + name);
+            System.out.println("  expected: " + expected);
+            System.out.println("  actual:   " + actual);
+        }
+    }
+
+    private static ZonedDateTime at(int year, int month, int day, int hour, int minute) {
+        return LocalDateTime.of(year, month, day, hour, minute).atZone(ZONE);
     }
 
     private static List<String> format(List<ZonedDateTime> values) {

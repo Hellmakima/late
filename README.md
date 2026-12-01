@@ -41,8 +41,10 @@ use. The JDK does not ship `org.json`; Android does.
 ./test.sh
 ```
 
-Port of the old Python `src/tests/test.py`: weekly, daily, monthly-date and
-yearly-end schedules. Exits non-zero on a failure.
+Port of the old Python `src/tests/test.py`, plus extra cases: weekly
+intervals, month-end overflow, leap years, week-of-month, end counts and
+dates, state changes, validation and JSON round trips. Exits non-zero on a
+failure.
 
 ## Tech
 
