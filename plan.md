@@ -6,6 +6,7 @@ late/
 |
 +-- build.sh
 +-- cli.sh
++-- test.sh
 +-- AndroidManifest.xml
 |
 +-- src/
@@ -19,6 +20,10 @@ late/
 +-- cli/
 |   +-- com/hellmakima/late/
 |       +-- CLI.java
+|
++-- test/
+|   +-- com/hellmakima/late/
+|       +-- TaskScheduleTest.java
 |
 +-- build/
     +-- classes/
@@ -37,9 +42,11 @@ late/
 | Storage.java | Task-list file read/write |
 | TaskManager.java | In-memory task list, done mask |
 | CLI.java | Host commands over the same task JSON |
+| TaskScheduleTest.java | Schedule test cases ported from Python |
 | AndroidManifest.xml | Package, SDK levels, activity, launcher |
 | build.sh | javac + d8 + aapt + zipalign + apksigner |
 | cli.sh | Host JVM runner and org.json jar fetch |
+| test.sh | Host JVM test runner |
 
 ## Architecture
 

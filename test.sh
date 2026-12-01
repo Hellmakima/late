@@ -1,0 +1,22 @@
+#!/usr/bin/env sh
+# Runs the schedule tests on the host JVM. Same org.json jar as ./cli.sh.
+set -e
+
+cd "$(dirname "$0")"
+
+JAR=${JSON_JAR:-$HOME/.cache/late/json.jar}
+OUT=build/test
+
+if [ ! -f "$JAR" ]; then
+    mkdir -p "$(dirname "$JAR")"
+    echo "downloading org.json -> $JAR" >&2
+    curl -fsSL -o "$JAR" \
+        https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+fi
+
+mkdir -p "$OUT"
+javac -source 8 -target 8 -Xlint:-options -classpath "$JAR" -d "$OUT" \
+    src/java/com/hellmakima/late/Task.java \
+    test/com/hellmakima/late/TaskScheduleTest.java
+
+exec java -classpath "$OUT:$JAR" com.hellmakima.late.TaskScheduleTest

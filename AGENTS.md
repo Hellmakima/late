@@ -3,9 +3,10 @@
 Read this before touching the code. This file is for humans and agents.
 
 This branch (`java`) is pure Java. There is no Rust, no JNI, no cargo, no
-Gradle, no aapt2 and no resource files. Two runnable things:
+Gradle, no aapt2 and no resource files. Three runnable things:
 
 - Host CLI: `./cli.sh ...` -> `cli/com/hellmakima/late/CLI.java`.
+- Schedule tests: `./test.sh` -> `test/com/hellmakima/late/TaskScheduleTest.java`.
 - Android app: `./build.sh` -> `build/late.apk`.
 
 ## 1. What runs on the phone
@@ -59,6 +60,10 @@ is available here.
 - `Storage.java` reads and writes a task list file.
 - `TaskManager.java` is the in-memory list and the done-mask logic.
 - `MainActivity.java` owns the activity lifecycle and the UI.
+
+`Task.create` has a package-private overload that takes `now`, so tests are
+deterministic; the public one uses `ZonedDateTime.now()`. `generate_next_time`
+is package-private for the same reason.
 
 Rules:
 
@@ -117,7 +122,7 @@ The on-disk format is the Java schema, not the old Rust/serde one:
 Old data is not compatible: `Tasks.json` (capital `"Month"`, `{"Week":"First"}`)
 is a Rust/serde dump, and `tasks.json` is the old Python format.
 
-## 7. Host CLI
+## 7. Host CLI and tests
 
 ```sh
 ./cli.sh list [file]
@@ -132,11 +137,19 @@ CLI is not part of the APK.
 
 Default file is `Tasks.json` in the current directory.
 
+`./test.sh` runs `TaskScheduleTest`, the Java translation of the old Python
+`src/tests/test.py`. It exercises weekly, daily, monthly-date and yearly-end
+schedules, prints every occurrence, and exits non-zero on a failure. It needs
+the same org.json jar as the CLI.
+
 ## 8. Commands
 
 ```sh
 # Build the APK
 ./build.sh
+
+# Run the schedule tests
+./test.sh
 
 # Install on this phone
 cp build/late.apk /storage/emulated/0/Download/late.apk
@@ -173,11 +186,13 @@ There is no `adb` here. Build, copy, `termux-open`.
 | `AndroidManifest.xml` | Package, min/target SDK, activity, launcher |
 | `build.sh` | javac + d8 + aapt + zipalign + apksigner |
 | `cli.sh` | Host JVM runner, fetches the org.json jar |
+| `test.sh` | Host JVM runner for the schedule tests |
 | `src/java/com/hellmakima/late/Task.java` | Model, schedule, JSON |
 | `src/java/com/hellmakima/late/Storage.java` | Task-list file IO |
 | `src/java/com/hellmakima/late/TaskManager.java` | In-memory state, done mask |
 | `src/java/com/hellmakima/late/MainActivity.java` | Activity and code-built UI |
 | `cli/com/hellmakima/late/CLI.java` | Host CLI commands |
+| `test/com/hellmakima/late/TaskScheduleTest.java` | Schedule test cases |
 | `plan.md` | Structure and product decisions |
 | `build/late.apk` | Build output, ignored |
 

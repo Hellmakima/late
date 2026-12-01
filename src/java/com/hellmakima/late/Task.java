@@ -126,6 +126,10 @@ public class Task {
         return complete_count;
     }
 
+    public ZonedDateTime get_next_occurrence() {
+        return next_occurrence;
+    }
+
     // ------------------------------------------------------------------
     // Construction
     // ------------------------------------------------------------------
@@ -146,6 +150,33 @@ public class Task {
             List<DayOfWeek> weekdays,
             MonthlyMode monthly_mode,
             End end) {
+        return create(
+                name,
+                desc,
+                is_active,
+                start,
+                complete_count,
+                interval,
+                frequency,
+                weekdays,
+                monthly_mode,
+                end,
+                ZonedDateTime.now());
+    }
+
+    /** Same as {@link #create} but with an injected clock, so tests are deterministic. */
+    static Task create(
+            String name,
+            String desc,
+            Boolean is_active,
+            ZonedDateTime start,
+            Integer complete_count,
+            int interval,
+            Frequency frequency,
+            List<DayOfWeek> weekdays,
+            MonthlyMode monthly_mode,
+            End end,
+            ZonedDateTime now) {
         // Validation
         if (interval == 0) {
             throw new IllegalArgumentException("interval must be > 0");
@@ -167,8 +198,6 @@ public class Task {
         }
 
         // Initialization
-        ZonedDateTime now = ZonedDateTime.now();
-
         List<DayOfWeek> sorted_weekdays = null;
         if (weekdays != null) {
             // TreeSet sorts by DayOfWeek natural order (Monday first) and removes duplicates.
@@ -324,7 +353,7 @@ public class Task {
     }
 
     /** Calculates the next time this task should run after `from_time`. */
-    private ZonedDateTime generate_next_time(ZonedDateTime from_time) {
+    ZonedDateTime generate_next_time(ZonedDateTime from_time) {
         switch (frequency) {
             case day:
                 return from_time.plusDays(interval);

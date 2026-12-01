@@ -2,12 +2,13 @@
 
 Minimal tasks and todos manager. Pure Java, no Rust.
 
-## Two runnable pieces
+## Three runnable pieces
 
 - **Android app** - Java, built into an APK with `javac`, `d8`, `aapt` (v1),
   `zipalign` and `apksigner`. No Gradle, no cargo, no aapt2.
 - **Host CLI** - the same task logic on the desktop JVM, for testing and for
   making JSON backups.
+- **Schedule tests** - the old Python test suite ported to Java.
 
 ## Android
 
@@ -33,6 +34,15 @@ signed with `~/.android/debug.keystore`.
 
 `cli.sh` downloads the `org.json` jar to `~/.cache/late/json.jar` on first
 use. The JDK does not ship `org.json`; Android does.
+
+## Tests
+
+```sh
+./test.sh
+```
+
+Port of the old Python `src/tests/test.py`: weekly, daily, monthly-date and
+yearly-end schedules. Exits non-zero on a failure.
 
 ## Tech
 
