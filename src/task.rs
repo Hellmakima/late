@@ -52,6 +52,18 @@ pub struct Task {
 
 // This could use a task builder, but since it isn't used much, I'll keep it as is
 impl Task {
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub fn is_done(&self) -> bool {
+        self.complete_count > 0
+    }
+
+    pub fn complete_count(&self) -> u32 {
+        self.complete_count
+    }
+
     fn get_next_weekday(&self, current: Weekday) -> Weekday {
         let weekdays = self.weekdays.as_ref().unwrap();
 
