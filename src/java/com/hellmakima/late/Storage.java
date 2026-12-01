@@ -1,0 +1,38 @@
+package com.hellmakima.late;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.List;
+
+/**
+ * File persistence for tasks. Port of the original Rust `utils.rs`.
+ *
+ * Rust hardcoded "Tasks.json" in the working directory. On Android the caller
+ * passes `getFilesDir()` instead, so the location is explicit.
+ */
+public final class Storage {
+
+    private Storage() {
+    }
+
+    public static List<Task> load_tasks(File file) {
+        try {
+            String contents = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+            return Task.from_str(contents);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to read " + file, e);
+        }
+    }
+
+    public static void unload_tasks(File file, List<Task> tasks) {
+        try {
+            String json = Task.to_str(tasks);
+            Files.write(file.toPath(), json.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to write " + file, e);
+        }
+    }
+}
