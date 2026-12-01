@@ -30,7 +30,7 @@ public final class TaskManager {
                     now,
                     count,
                     1,
-                    Task.Frequency.day,
+                    Frequency.day,
                     null,
                     null,
                     null));

@@ -21,7 +21,7 @@ public final class Storage {
     public static List<Task> load_tasks(File file) {
         try {
             String contents = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
-            return Task.from_str(contents);
+            return TaskJson.from_str(contents);
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to read " + file, e);
         }
@@ -29,7 +29,7 @@ public final class Storage {
 
     public static void unload_tasks(File file, List<Task> tasks) {
         try {
-            String json = Task.to_str(tasks);
+            String json = TaskJson.to_str(tasks);
             Files.write(file.toPath(), json.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to write " + file, e);

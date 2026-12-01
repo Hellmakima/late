@@ -87,7 +87,7 @@ public final class CLI {
                 ZonedDateTime.now(),
                 null,
                 1,
-                Task.Frequency.day,
+                Frequency.day,
                 null,
                 null,
                 null));

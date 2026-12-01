@@ -56,14 +56,21 @@ is available here.
 
 ## 4. Java sources
 
-- `Task.java` owns the task model, the schedule math and the JSON format.
+- `Task.java` owns the task model, validation and state transitions.
+- `Schedule.java` owns the recurrence math as pure functions (no task state).
+- `TaskJson.java` owns the JSON format: `to_str` / `from_str`.
+- `Frequency.java`, `Week.java`, `MonthlyMode.java`, `End.java` are the small
+  model types.
 - `Storage.java` reads and writes a task list file.
 - `TaskManager.java` is the in-memory list and the done-mask logic.
 - `MainActivity.java` owns the activity lifecycle and the UI.
 
+`Task` fields are package-private so `TaskJson` can persist them; the package
+is the module. Keep persistence out of `Task` and schedule math out of both.
+
 `Task.create` has a package-private overload that takes `now`, so tests are
 deterministic; the public one uses `ZonedDateTime.now()`. `generate_next_time`
-is package-private for the same reason.
+is package-private for the same reason and delegates to `Schedule.next`.
 
 Rules:
 
@@ -83,11 +90,11 @@ Rules:
 - `Storage.load_tasks(File)` / `Storage.unload_tasks(File, List<Task>)` do the
   JSON file IO. On Android pass `getFilesDir()`; `Storage` does not hardcode
   a path.
-- The task list is the backup format. `Task.to_str` / `Task.from_str` produce
-  and parse the same JSON the CLI uses.
+- The task list is the backup format. `TaskJson.to_str` / `TaskJson.from_str`
+  produce and parse the same JSON the CLI uses.
 - Import/export should use the Storage Access Framework:
   `ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`. Java picks the file,
-  passes contents through `Task.from_str` / `Task.to_str`. No storage
+  passes contents through `TaskJson.from_str` / `TaskJson.to_str`. No storage
   permission needed.
 - Keep file, network and long work off the UI thread (Java `Thread` +
   `Handler`, or `ExecutorService`).
@@ -136,7 +143,8 @@ is a Rust/serde dump, and `tasks.json` is the old Python format.
 ./cli.sh add <name> [file]
 ```
 
-`cli.sh` compiles `Task.java`, `Storage.java` and `CLI.java` into `build/cli`
+`cli.sh` compiles the model, `Schedule`, `TaskJson`, `Storage.java` and
+`CLI.java` into `build/cli`
 and runs them on the host JVM. It downloads the `org.json` jar to
 `~/.cache/late/json.jar` on first use, because the JDK does not ship it. The
 CLI is not part of the APK.
@@ -196,7 +204,13 @@ There is no `adb` here. Build, copy, `termux-open`.
 | `build.sh` | javac + d8 + aapt + zipalign + apksigner |
 | `cli.sh` | Host JVM runner, fetches the org.json jar |
 | `test.sh` | Host JVM runner for the schedule tests |
-| `src/java/com/hellmakima/late/Task.java` | Model, schedule, JSON |
+| `src/java/com/hellmakima/late/Task.java` | Model, validation, state transitions |
+| `src/java/com/hellmakima/late/Schedule.java` | Recurrence math |
+| `src/java/com/hellmakima/late/TaskJson.java` | JSON format |
+| `src/java/com/hellmakima/late/Frequency.java` | Repeat unit |
+| `src/java/com/hellmakima/late/Week.java` | Week-of-month position |
+| `src/java/com/hellmakima/late/MonthlyMode.java` | Fixed date or week-of-month |
+| `src/java/com/hellmakima/late/End.java` | Count or date end |
 | `src/java/com/hellmakima/late/Storage.java` | Task-list file IO |
 | `src/java/com/hellmakima/late/TaskManager.java` | In-memory state, done mask |
 | `src/java/com/hellmakima/late/MainActivity.java` | Activity and code-built UI |
@@ -210,6 +224,6 @@ There is no `adb` here. Build, copy, `termux-open`.
 - Wire `Storage` into `MainActivity` so tasks persist as JSON in
   `getFilesDir()` instead of only the done mask.
 - Add SAF import/export (`ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`)
-  using `Task.from_str` / `Task.to_str`.
+  using `TaskJson.from_str` / `TaskJson.to_str`.
 - Move the two starter tasks out of `TaskManager` into real task CRUD.
 - The homescreen widget needs a `<receiver>` in `AndroidManifest.xml`.

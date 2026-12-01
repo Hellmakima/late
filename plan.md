@@ -13,7 +13,13 @@ late/
 |   +-- java/
 |       +-- com/hellmakima/late/
 |           +-- MainActivity.java
+|           +-- Frequency.java
+|           +-- Week.java
+|           +-- MonthlyMode.java
+|           +-- End.java
+|           +-- Schedule.java
 |           +-- Task.java
+|           +-- TaskJson.java
 |           +-- Storage.java
 |           +-- TaskManager.java
 |
@@ -38,7 +44,13 @@ late/
 | File | Responsibility |
 | --- | --- |
 | MainActivity.java | Activity, UI events, SharedPreferences |
-| Task.java | Task model, schedule math, JSON |
+| Frequency.java | Repeat unit enum |
+| Week.java | Week-of-month position enum |
+| MonthlyMode.java | Fixed date or week-of-month |
+| End.java | Count or date end |
+| Schedule.java | Recurrence math, pure functions |
+| Task.java | Task model, validation, state transitions |
+| TaskJson.java | JSON format (`to_str` / `from_str`) |
 | Storage.java | Task-list file read/write |
 | TaskManager.java | In-memory task list, done mask |
 | CLI.java | Host commands over the same task JSON |
@@ -57,11 +69,17 @@ late/
                   |
                   v
           Task + Storage (JSON)
+                  |
+                  v
+          Schedule + TaskJson
 
              CLI (host)
                   |
                   v
           Task + Storage (JSON)
+                  |
+                  v
+          Schedule + TaskJson
 
 No JNI, no Rust, no native library. The app and the CLI share the same Java
 classes and the same JSON format.
@@ -79,8 +97,12 @@ resource files and no `R` class.
 `minSdkVersion` 26.
 
 **JSON**: `org.json`, because Android ships it. The host CLI adds the jar
-from Maven. `Task.to_str` / `Task.from_str` are the single source of truth
-for the backup format.
+from Maven. `TaskJson.to_str` / `TaskJson.from_str` are the single source of
+truth for the backup format.
+
+**Modules**: `Schedule` holds the recurrence math, `TaskJson` the persistence,
+`Task` the state. They share the package; `Task` fields are package-private so
+`TaskJson` can read and write them without getter boilerplate.
 
 **Storage**: Keep tasks in memory in `TaskManager`. Persist the JSON task list
 with `Storage` in `getFilesDir()`. `SharedPreferences` is for small key/value
@@ -90,8 +112,8 @@ only when the app exits, since Android can kill the process without calling
 
 **File import/export**: Use the Storage Access Framework through
 `ACTION_OPEN_DOCUMENT` and `ACTION_CREATE_DOCUMENT`. No storage permission
-required. Java picks the file and passes contents through `Task.from_str` /
-`Task.to_str`.
+required. Java picks the file and passes contents through `TaskJson.from_str` /
+`TaskJson.to_str`.
 
 **Text box**: Use the framework `EditText`.
 

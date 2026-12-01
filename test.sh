@@ -16,7 +16,13 @@ fi
 
 mkdir -p "$OUT"
 javac -source 8 -target 8 -Xlint:-options -classpath "$JAR" -d "$OUT" \
+    src/java/com/hellmakima/late/Frequency.java \
+    src/java/com/hellmakima/late/Week.java \
+    src/java/com/hellmakima/late/MonthlyMode.java \
+    src/java/com/hellmakima/late/End.java \
+    src/java/com/hellmakima/late/Schedule.java \
     src/java/com/hellmakima/late/Task.java \
+    src/java/com/hellmakima/late/TaskJson.java \
     test/com/hellmakima/late/TaskScheduleTest.java
 
 exec java -classpath "$OUT:$JAR" com.hellmakima.late.TaskScheduleTest

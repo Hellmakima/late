@@ -66,9 +66,9 @@ public final class TaskScheduleTest {
         // Output: the start, then Mon/Tue pairs two weeks apart, 8 occurrences.
         schedule(
                 "weekly: every second monday and tuesday",
-                Task.create("test", null, null, START, null, 2, Task.Frequency.week,
+                Task.create("test", null, null, START, null, 2, Frequency.week,
                         Arrays.asList(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
-                        null, Task.End.count(8), NOW),
+                        null, End.count(8), NOW),
                 8, null,
                 at(2027, 1, 1, 9, 0),
                 at(2027, 1, 11, 9, 0),
@@ -87,9 +87,9 @@ public final class TaskScheduleTest {
         schedule(
                 "weekly: interval 1 mon wed fri",
                 Task.create("test", null, null, at(2027, 1, 4, 9, 0), null, 1,
-                        Task.Frequency.week,
+                        Frequency.week,
                         Arrays.asList(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY),
-                        null, Task.End.count(9), at(2027, 1, 4, 0, 0)),
+                        null, End.count(9), at(2027, 1, 4, 0, 0)),
                 9, null,
                 at(2027, 1, 4, 9, 0),
                 at(2027, 1, 6, 9, 0),
@@ -108,9 +108,9 @@ public final class TaskScheduleTest {
         // Output: start, then every second Monday.
         schedule(
                 "weekly: interval 2 single monday",
-                Task.create("test", null, null, START, null, 2, Task.Frequency.week,
+                Task.create("test", null, null, START, null, 2, Frequency.week,
                         Collections.singletonList(DayOfWeek.MONDAY),
-                        null, Task.End.count(4), NOW),
+                        null, End.count(4), NOW),
                 4, null,
                 at(2027, 1, 1, 9, 0),
                 at(2027, 1, 11, 9, 0),
@@ -123,9 +123,9 @@ public final class TaskScheduleTest {
         // Output: every third Friday.
         schedule(
                 "weekly: interval 3 single friday",
-                Task.create("test", null, null, START, null, 3, Task.Frequency.week,
+                Task.create("test", null, null, START, null, 3, Frequency.week,
                         Collections.singletonList(DayOfWeek.FRIDAY),
-                        null, Task.End.count(4), NOW),
+                        null, End.count(4), NOW),
                 4, null,
                 at(2027, 1, 1, 9, 0),
                 at(2027, 1, 22, 9, 0),
@@ -140,9 +140,9 @@ public final class TaskScheduleTest {
         schedule(
                 "weekly: interval 2 single tuesday from thursday start",
                 Task.create("test", null, null, at(2027, 1, 7, 9, 0), null, 2,
-                        Task.Frequency.week,
+                        Frequency.week,
                         Collections.singletonList(DayOfWeek.TUESDAY),
-                        null, Task.End.count(4), at(2027, 1, 7, 0, 0)),
+                        null, End.count(4), at(2027, 1, 7, 0, 0)),
                 4, null,
                 at(2027, 1, 7, 9, 0),
                 at(2027, 1, 19, 9, 0),
@@ -162,9 +162,9 @@ public final class TaskScheduleTest {
         schedule(
                 "monthly date: 30th of every 3rd month",
                 Task.create("test", null, null, at(2026, 11, 30, 9, 0), null, 3,
-                        Task.Frequency.month, null,
-                        Task.MonthlyMode.date(at(2026, 11, 30, 9, 0)),
-                        Task.End.count(8), at(2027, 1, 1, 0, 0)),
+                        Frequency.month, null,
+                        MonthlyMode.date(at(2026, 11, 30, 9, 0)),
+                        End.count(8), at(2027, 1, 1, 0, 0)),
                 8, null,
                 at(2026, 11, 30, 9, 0),
                 at(2027, 2, 28, 9, 0),
@@ -182,9 +182,9 @@ public final class TaskScheduleTest {
         schedule(
                 "monthly date: 31st overflow",
                 Task.create("test", null, null, at(2027, 1, 31, 9, 0), null, 1,
-                        Task.Frequency.month, null,
-                        Task.MonthlyMode.date(at(2027, 1, 31, 9, 0)),
-                        Task.End.count(13), at(2027, 1, 31, 0, 0)),
+                        Frequency.month, null,
+                        MonthlyMode.date(at(2027, 1, 31, 9, 0)),
+                        End.count(13), at(2027, 1, 31, 0, 0)),
                 13, null,
                 at(2027, 1, 31, 9, 0),
                 at(2027, 2, 28, 9, 0),
@@ -207,9 +207,9 @@ public final class TaskScheduleTest {
         schedule(
                 "monthly date: 31st in leap february",
                 Task.create("test", null, null, at(2028, 1, 31, 9, 0), null, 1,
-                        Task.Frequency.month, null,
-                        Task.MonthlyMode.date(at(2028, 1, 31, 9, 0)),
-                        Task.End.count(3), at(2028, 1, 31, 0, 0)),
+                        Frequency.month, null,
+                        MonthlyMode.date(at(2028, 1, 31, 9, 0)),
+                        End.count(3), at(2028, 1, 31, 0, 0)),
                 3, null,
                 at(2028, 1, 31, 9, 0),
                 at(2028, 2, 29, 9, 0),
@@ -222,9 +222,9 @@ public final class TaskScheduleTest {
         schedule(
                 "monthly date: 29th january overflow",
                 Task.create("test", null, null, at(2027, 1, 29, 9, 0), null, 1,
-                        Task.Frequency.month, null,
-                        Task.MonthlyMode.date(at(2027, 1, 29, 9, 0)),
-                        Task.End.count(3), at(2027, 1, 29, 0, 0)),
+                        Frequency.month, null,
+                        MonthlyMode.date(at(2027, 1, 29, 9, 0)),
+                        End.count(3), at(2027, 1, 29, 0, 0)),
                 3, null,
                 at(2027, 1, 29, 9, 0),
                 at(2027, 2, 28, 9, 0),
@@ -237,9 +237,9 @@ public final class TaskScheduleTest {
         schedule(
                 "monthly date: interval 12",
                 Task.create("test", null, null, at(2026, 11, 30, 9, 0), null, 12,
-                        Task.Frequency.month, null,
-                        Task.MonthlyMode.date(at(2026, 11, 30, 9, 0)),
-                        Task.End.count(3), at(2026, 11, 30, 0, 0)),
+                        Frequency.month, null,
+                        MonthlyMode.date(at(2026, 11, 30, 9, 0)),
+                        End.count(3), at(2026, 11, 30, 0, 0)),
                 3, null,
                 at(2026, 11, 30, 9, 0),
                 at(2027, 11, 30, 9, 0),
@@ -258,9 +258,9 @@ public final class TaskScheduleTest {
         schedule(
                 "monthly week: first monday",
                 Task.create("test", null, null, at(2027, 1, 4, 9, 0), null, 1,
-                        Task.Frequency.month, null,
-                        Task.MonthlyMode.week(Task.Week.first),
-                        Task.End.count(13), at(2027, 1, 4, 0, 0)),
+                        Frequency.month, null,
+                        MonthlyMode.week(Week.first),
+                        End.count(13), at(2027, 1, 4, 0, 0)),
                 13, null,
                 at(2027, 1, 4, 9, 0),
                 at(2027, 2, 1, 9, 0),
@@ -283,9 +283,9 @@ public final class TaskScheduleTest {
         schedule(
                 "monthly week: last friday",
                 Task.create("test", null, null, at(2027, 1, 29, 9, 0), null, 1,
-                        Task.Frequency.month, null,
-                        Task.MonthlyMode.week(Task.Week.last),
-                        Task.End.count(13), at(2027, 1, 29, 0, 0)),
+                        Frequency.month, null,
+                        MonthlyMode.week(Week.last),
+                        End.count(13), at(2027, 1, 29, 0, 0)),
                 13, null,
                 at(2027, 1, 29, 9, 0),
                 at(2027, 2, 26, 9, 0),
@@ -307,9 +307,9 @@ public final class TaskScheduleTest {
         schedule(
                 "monthly week: second tuesday interval 2",
                 Task.create("test", null, null, at(2027, 1, 12, 9, 0), null, 2,
-                        Task.Frequency.month, null,
-                        Task.MonthlyMode.week(Task.Week.second),
-                        Task.End.count(7), at(2027, 1, 12, 0, 0)),
+                        Frequency.month, null,
+                        MonthlyMode.week(Week.second),
+                        End.count(7), at(2027, 1, 12, 0, 0)),
                 7, null,
                 at(2027, 1, 12, 9, 0),
                 at(2027, 3, 9, 9, 0),
@@ -325,9 +325,9 @@ public final class TaskScheduleTest {
         schedule(
                 "monthly week: third wednesday",
                 Task.create("test", null, null, at(2027, 1, 20, 9, 0), null, 1,
-                        Task.Frequency.month, null,
-                        Task.MonthlyMode.week(Task.Week.third),
-                        Task.End.count(6), at(2027, 1, 20, 0, 0)),
+                        Frequency.month, null,
+                        MonthlyMode.week(Week.third),
+                        End.count(6), at(2027, 1, 20, 0, 0)),
                 6, null,
                 at(2027, 1, 20, 9, 0),
                 at(2027, 2, 17, 9, 0),
@@ -342,9 +342,9 @@ public final class TaskScheduleTest {
         schedule(
                 "monthly week: fourth thursday",
                 Task.create("test", null, null, at(2027, 1, 28, 9, 0), null, 1,
-                        Task.Frequency.month, null,
-                        Task.MonthlyMode.week(Task.Week.fourth),
-                        Task.End.count(5), at(2027, 1, 28, 0, 0)),
+                        Frequency.month, null,
+                        MonthlyMode.week(Week.fourth),
+                        End.count(5), at(2027, 1, 28, 0, 0)),
                 5, null,
                 at(2027, 1, 28, 9, 0),
                 at(2027, 2, 25, 9, 0),
@@ -359,9 +359,9 @@ public final class TaskScheduleTest {
         schedule(
                 "monthly week: last monday interval 3",
                 Task.create("test", null, null, at(2026, 11, 30, 9, 0), null, 3,
-                        Task.Frequency.month, null,
-                        Task.MonthlyMode.week(Task.Week.last),
-                        Task.End.count(4), at(2026, 11, 30, 0, 0)),
+                        Frequency.month, null,
+                        MonthlyMode.week(Week.last),
+                        End.count(4), at(2026, 11, 30, 0, 0)),
                 4, null,
                 at(2026, 11, 30, 9, 0),
                 at(2027, 2, 22, 9, 0),
@@ -381,8 +381,8 @@ public final class TaskScheduleTest {
         schedule(
                 "yearly: feb 29 interval 1",
                 Task.create("test", null, null, at(2024, 2, 29, 9, 0), null, 1,
-                        Task.Frequency.year, null, null,
-                        Task.End.count(6), at(2024, 2, 29, 0, 0)),
+                        Frequency.year, null, null,
+                        End.count(6), at(2024, 2, 29, 0, 0)),
                 6, null,
                 at(2024, 2, 29, 9, 0),
                 at(2025, 2, 28, 9, 0),
@@ -397,8 +397,8 @@ public final class TaskScheduleTest {
         schedule(
                 "yearly: feb 29 interval 4",
                 Task.create("test", null, null, at(2024, 2, 29, 9, 0), null, 4,
-                        Task.Frequency.year, null, null,
-                        Task.End.count(3), at(2024, 2, 29, 0, 0)),
+                        Frequency.year, null, null,
+                        End.count(3), at(2024, 2, 29, 0, 0)),
                 3, null,
                 at(2024, 2, 29, 9, 0),
                 at(2028, 2, 29, 9, 0),
@@ -410,8 +410,8 @@ public final class TaskScheduleTest {
         schedule(
                 "yearly: dec 31 interval 1",
                 Task.create("test", null, null, at(2026, 12, 31, 9, 0), null, 1,
-                        Task.Frequency.year, null, null,
-                        Task.End.count(3), at(2026, 12, 31, 0, 0)),
+                        Frequency.year, null, null,
+                        End.count(3), at(2026, 12, 31, 0, 0)),
                 3, null,
                 at(2026, 12, 31, 9, 0),
                 at(2027, 12, 31, 9, 0),
@@ -423,8 +423,8 @@ public final class TaskScheduleTest {
         schedule(
                 "yearly: repeat end date",
                 Task.create("test", null, null, at(2027, 1, 1, 9, 0), null, 4,
-                        Task.Frequency.year, null, null,
-                        Task.End.date(at(2034, 1, 1, 9, 0)),
+                        Frequency.year, null, null,
+                        End.date(at(2034, 1, 1, 9, 0)),
                         at(2027, 1, 1, 0, 0)),
                 1000, at(2034, 1, 1, 9, 0),
                 at(2027, 1, 1, 9, 0),
@@ -441,8 +441,8 @@ public final class TaskScheduleTest {
         // Output: start plus 3 days, eight times.
         schedule(
                 "daily: every third day",
-                Task.create("test", null, null, START, null, 3, Task.Frequency.day,
-                        null, null, Task.End.count(8), NOW),
+                Task.create("test", null, null, START, null, 3, Frequency.day,
+                        null, null, End.count(8), NOW),
                 8, null,
                 at(2027, 1, 1, 9, 0),
                 at(2027, 1, 4, 9, 0),
@@ -459,8 +459,8 @@ public final class TaskScheduleTest {
         schedule(
                 "daily: interval 5 across new year",
                 Task.create("test", null, null, at(2026, 12, 30, 9, 0), null, 5,
-                        Task.Frequency.day, null, null,
-                        Task.End.count(4), at(2026, 12, 30, 0, 0)),
+                        Frequency.day, null, null,
+                        End.count(4), at(2026, 12, 30, 0, 0)),
                 4, null,
                 at(2026, 12, 30, 9, 0),
                 at(2027, 1, 4, 9, 0),
@@ -472,8 +472,8 @@ public final class TaskScheduleTest {
         // Output: Jan 1, Jan 2, Jan 3.
         schedule(
                 "daily: interval 1",
-                Task.create("test", null, null, START, null, 1, Task.Frequency.day,
-                        null, null, Task.End.count(3), NOW),
+                Task.create("test", null, null, START, null, 1, Frequency.day,
+                        null, null, End.count(3), NOW),
                 3, null,
                 at(2027, 1, 1, 9, 0),
                 at(2027, 1, 2, 9, 0),
@@ -484,8 +484,8 @@ public final class TaskScheduleTest {
         // Output: just the start.
         schedule(
                 "daily: end count 1",
-                Task.create("test", null, null, START, null, 1, Task.Frequency.day,
-                        null, null, Task.End.count(1), NOW),
+                Task.create("test", null, null, START, null, 1, Frequency.day,
+                        null, null, End.count(1), NOW),
                 1, null,
                 at(2027, 1, 1, 9, 0));
     }
@@ -500,8 +500,8 @@ public final class TaskScheduleTest {
         // Output: Jan 1, Jan 3, Jan 5.
         schedule(
                 "end date: exact match is included",
-                Task.create("test", null, null, START, null, 2, Task.Frequency.day,
-                        null, null, Task.End.date(at(2027, 1, 5, 9, 0)), NOW),
+                Task.create("test", null, null, START, null, 2, Frequency.day,
+                        null, null, End.date(at(2027, 1, 5, 9, 0)), NOW),
                 1000, at(2027, 1, 5, 9, 0),
                 at(2027, 1, 1, 9, 0),
                 at(2027, 1, 3, 9, 0),
@@ -515,9 +515,9 @@ public final class TaskScheduleTest {
         schedule(
                 "end date: stops before next occurrence",
                 Task.create("test", null, null, at(2027, 1, 31, 9, 0), null, 1,
-                        Task.Frequency.month, null,
-                        Task.MonthlyMode.date(at(2027, 1, 31, 9, 0)),
-                        Task.End.date(at(2027, 3, 1, 9, 0)),
+                        Frequency.month, null,
+                        MonthlyMode.date(at(2027, 1, 31, 9, 0)),
+                        End.date(at(2027, 3, 1, 9, 0)),
                         at(2027, 1, 31, 0, 0)),
                 1000, at(2027, 3, 1, 9, 0),
                 at(2027, 1, 31, 9, 0),
@@ -532,7 +532,7 @@ public final class TaskScheduleTest {
         // Checks: an existing complete_count is kept on creation.
         // Input: daily task created with complete_count 3.
         // Output: count 3, is_done true.
-        Task done = Task.create("done", null, null, START, 3, 1, Task.Frequency.day,
+        Task done = Task.create("done", null, null, START, 3, 1, Frequency.day,
                 null, null, null, NOW);
         check("state: complete_count preserved", 3, done.get_complete_count());
         check("state: is_done with count 3", true, done.is_done());
@@ -541,7 +541,7 @@ public final class TaskScheduleTest {
         // Input: daily task from 2027-01-01 09:00, mark_done twice.
         // Output: count 2, next occurrence 2027-01-03 09:00.
         Task marked = Task.create("marked", null, null, START, null, 1,
-                Task.Frequency.day, null, null, null, NOW);
+                Frequency.day, null, null, null, NOW);
         marked.mark_done();
         marked.mark_done();
         check("state: count after 2 marks", 2, marked.get_complete_count());
@@ -553,7 +553,7 @@ public final class TaskScheduleTest {
         // Input: daily task from 2026-01-01 09:00, now 2026-01-05 12:00.
         // Output: next_occurrence 2026-01-05 09:00, valid next 2026-01-06 09:00.
         Task old = Task.create("old", null, null, at(2026, 1, 1, 9, 0), null, 1,
-                Task.Frequency.day, null, null, null, at(2026, 1, 5, 12, 0));
+                Frequency.day, null, null, null, at(2026, 1, 5, 12, 0));
         check("state: daily keeps today's date", at(2026, 1, 5, 9, 0),
                 old.get_next_occurrence());
         check("state: valid next skips today", at(2026, 1, 6, 9, 0),
@@ -564,7 +564,7 @@ public final class TaskScheduleTest {
         // Input: daily task from 2027-01-01 08:00.
         // Output: next Jan 1 08:00, expiry Jan 2 08:00.
         Task daily = Task.create("daily", null, null, at(2027, 1, 1, 8, 0), null, 1,
-                Task.Frequency.day, null, null, null, NOW);
+                Frequency.day, null, null, null, NOW);
         check("state: daily next", at(2027, 1, 1, 8, 0),
                 daily.get_next_occurrence());
         check("state: daily expiry is next occurrence", at(2027, 1, 2, 8, 0),
@@ -574,8 +574,8 @@ public final class TaskScheduleTest {
         // Input: first Monday 2027-01-04 09:00, mark_done.
         // Output: next 2027-02-01 09:00, count 1.
         Task monthly = Task.create("monthly", null, null, at(2027, 1, 4, 9, 0), null, 1,
-                Task.Frequency.month, null,
-                Task.MonthlyMode.week(Task.Week.first), null, at(2027, 1, 4, 0, 0));
+                Frequency.month, null,
+                MonthlyMode.week(Week.first), null, at(2027, 1, 4, 0, 0));
         monthly.mark_done();
         check("state: monthly next after mark", at(2027, 2, 1, 9, 0),
                 monthly.get_next_occurrence());
@@ -591,8 +591,8 @@ public final class TaskScheduleTest {
         //         flips inactive when a fourth would be scheduled.
         // Input: daily task, end count 3, now 2027-01-01 00:00, mark_done 3x.
         // Output: scheduled_count 1,2,3,4 and active true,true,true,false.
-        Task three = Task.create("three", null, null, START, null, 1, Task.Frequency.day,
-                null, null, Task.End.count(3), NOW);
+        Task three = Task.create("three", null, null, START, null, 1, Frequency.day,
+                null, null, End.count(3), NOW);
         check("count end: initial scheduled", 1, three.get_scheduled_count());
         check("count end: initial active", true, three.is_active());
         three.mark_done();
@@ -608,8 +608,8 @@ public final class TaskScheduleTest {
         // Checks: count 1 flips inactive on the first advance.
         // Input: daily task, end count 1, mark_done once.
         // Output: scheduled_count 2, inactive.
-        Task one = Task.create("one", null, null, START, null, 1, Task.Frequency.day,
-                null, null, Task.End.count(1), NOW);
+        Task one = Task.create("one", null, null, START, null, 1, Frequency.day,
+                null, null, End.count(1), NOW);
         check("count end: one initial scheduled", 1, one.get_scheduled_count());
         check("count end: one initial active", true, one.is_active());
         one.mark_done();
@@ -620,8 +620,8 @@ public final class TaskScheduleTest {
         //         and deactivates when the count is already exceeded.
         // Input: daily start 2027-01-01 09:00, now 2027-01-05 12:00, count 3.
         // Output: scheduled_count 5 (Jan 5 is the fifth), inactive.
-        Task late = Task.create("late", null, null, START, null, 1, Task.Frequency.day,
-                null, null, Task.End.count(3), at(2027, 1, 5, 12, 0));
+        Task late = Task.create("late", null, null, START, null, 1, Frequency.day,
+                null, null, End.count(3), at(2027, 1, 5, 12, 0));
         check("count end: catch up scheduled", 5, late.get_scheduled_count());
         check("count end: catch up inactive", false, late.is_active());
 
@@ -629,8 +629,8 @@ public final class TaskScheduleTest {
         // Input: daily task, end date 2027-01-02 09:00, mark_done once.
         // Output: scheduled_count 2, still active.
         Task dated = Task.create("dated", null, null, START, null, 1,
-                Task.Frequency.day, null, null,
-                Task.End.date(at(2027, 1, 2, 9, 0)), NOW);
+                Frequency.day, null, null,
+                End.date(at(2027, 1, 2, 9, 0)), NOW);
         check("count end: date initial active", true, dated.is_active());
         dated.mark_done();
         check("count end: date after mark scheduled", 2, dated.get_scheduled_count());
@@ -640,7 +640,7 @@ public final class TaskScheduleTest {
         // Input: daily task with no end, mark_done once.
         // Output: scheduled_count 2, still active.
         Task open = Task.create("open", null, null, START, null, 1,
-                Task.Frequency.day, null, null, null, NOW);
+                Frequency.day, null, null, null, NOW);
         open.mark_done();
         check("count end: open scheduled after mark", 2, open.get_scheduled_count());
         check("count end: open active after mark", true, open.is_active());
@@ -648,7 +648,7 @@ public final class TaskScheduleTest {
         // Checks: an inactive task and its counter survive a JSON round trip.
         // Input: count 1 task after one mark_done.
         // Output: inactive, scheduled_count 2.
-        List<Task> back = Task.from_str(Task.to_str(Collections.singletonList(one)));
+        List<Task> back = TaskJson.from_str(TaskJson.to_str(Collections.singletonList(one)));
         check("count end: inactive survives json", false, back.get(0).is_active());
         check("count end: counter survives json", 2, back.get(0).get_scheduled_count());
     }
@@ -664,8 +664,8 @@ public final class TaskScheduleTest {
         //        mark_done 3x.
         // Output: next Jan 1, Jan 2, Jan 3 (active), Jan 4 (inactive).
         Task bounded = Task.create("bounded", null, null, START, null, 1,
-                Task.Frequency.day, null, null,
-                Task.End.date(at(2027, 1, 3, 9, 0)), NOW);
+                Frequency.day, null, null,
+                End.date(at(2027, 1, 3, 9, 0)), NOW);
         check("date end: initial active", true, bounded.is_active());
         bounded.mark_done();
         check("date end: active before last", true, bounded.is_active());
@@ -682,8 +682,8 @@ public final class TaskScheduleTest {
         // Input: start 2027-01-05 09:00, end date 2027-01-03 09:00.
         // Output: inactive with one occurrence scheduled.
         Task after = Task.create("after", null, null, at(2027, 1, 5, 9, 0), null, 1,
-                Task.Frequency.day, null, null,
-                Task.End.date(at(2027, 1, 3, 9, 0)), NOW);
+                Frequency.day, null, null,
+                End.date(at(2027, 1, 3, 9, 0)), NOW);
         check("date end: start after date scheduled", 1, after.get_scheduled_count());
         check("date end: start after date inactive", false, after.is_active());
 
@@ -693,8 +693,8 @@ public final class TaskScheduleTest {
         //        end date 2027-01-03 09:00.
         // Output: scheduled_count 5, inactive, next 2027-01-05 09:00.
         Task caught = Task.create("caught", null, null, START, null, 1,
-                Task.Frequency.day, null, null,
-                Task.End.date(at(2027, 1, 3, 9, 0)), at(2027, 1, 5, 12, 0));
+                Frequency.day, null, null,
+                End.date(at(2027, 1, 3, 9, 0)), at(2027, 1, 5, 12, 0));
         check("date end: catch up scheduled", 5, caught.get_scheduled_count());
         check("date end: catch up inactive", false, caught.is_active());
         check("date end: catch up next", at(2027, 1, 5, 9, 0),
@@ -703,7 +703,7 @@ public final class TaskScheduleTest {
         // Checks: a date-ended inactive task survives a JSON round trip.
         // Input: the task whose start is after its end date.
         // Output: inactive with one occurrence scheduled.
-        List<Task> back = Task.from_str(Task.to_str(Collections.singletonList(after)));
+        List<Task> back = TaskJson.from_str(TaskJson.to_str(Collections.singletonList(after)));
         check("date end: inactive survives json", false, back.get(0).is_active());
         check("date end: counter survives json", 1, back.get(0).get_scheduled_count());
     }
@@ -716,42 +716,42 @@ public final class TaskScheduleTest {
         // Checks: interval 0 is rejected.
         expect_error(
                 "validation: interval 0",
-                () -> Task.create("x", null, null, START, null, 0, Task.Frequency.day,
+                () -> Task.create("x", null, null, START, null, 0, Frequency.day,
                         null, null, null, NOW),
                 "interval must be > 0");
 
         // Checks: a weekly task without weekdays is rejected.
         expect_error(
                 "validation: weekly without weekdays",
-                () -> Task.create("x", null, null, START, null, 1, Task.Frequency.week,
+                () -> Task.create("x", null, null, START, null, 1, Frequency.week,
                         null, null, null, NOW),
                 "Weekdays required for weekly tasks");
 
         // Checks: a monthly task without a monthly mode is rejected.
         expect_error(
                 "validation: monthly without mode",
-                () -> Task.create("x", null, null, START, null, 1, Task.Frequency.month,
+                () -> Task.create("x", null, null, START, null, 1, Frequency.month,
                         null, null, null, NOW),
                 "Monthly mode required for monthly tasks");
 
         // Checks: weekdays on a non-weekly task are rejected.
         expect_error(
                 "validation: weekdays on daily",
-                () -> Task.create("x", null, null, START, null, 1, Task.Frequency.day,
+                () -> Task.create("x", null, null, START, null, 1, Frequency.day,
                         Collections.singletonList(DayOfWeek.MONDAY), null, null, NOW),
                 "Weekdays only valid for weekly tasks");
 
         // Checks: a monthly mode on a non-monthly task is rejected.
         expect_error(
                 "validation: mode on yearly",
-                () -> Task.create("x", null, null, START, null, 1, Task.Frequency.year,
-                        null, Task.MonthlyMode.week(Task.Week.first), null, NOW),
+                () -> Task.create("x", null, null, START, null, 1, Frequency.year,
+                        null, MonthlyMode.week(Week.first), null, NOW),
                 "Monthly mode only valid for monthly tasks");
 
         // Checks: an empty weekday list is rejected.
         expect_error(
                 "validation: empty weekdays",
-                () -> Task.create("x", null, null, START, null, 1, Task.Frequency.week,
+                () -> Task.create("x", null, null, START, null, 1, Frequency.week,
                         new ArrayList<DayOfWeek>(), null, null, NOW),
                 "Weekdays cannot be empty for weekly tasks");
     }
@@ -765,10 +765,10 @@ public final class TaskScheduleTest {
         // Input: last Friday monthly task, complete_count 2, end count 5.
         // Output: all fields and the re-serialized string match.
         Task task = Task.create("backup", "desc", null, at(2027, 1, 29, 9, 0), 2, 1,
-                Task.Frequency.month, null,
-                Task.MonthlyMode.week(Task.Week.last), Task.End.count(5),
+                Frequency.month, null,
+                MonthlyMode.week(Week.last), End.count(5),
                 at(2027, 1, 29, 0, 0));
-        List<Task> back = Task.from_str(Task.to_str(Collections.singletonList(task)));
+        List<Task> back = TaskJson.from_str(TaskJson.to_str(Collections.singletonList(task)));
         check("json: size", 1, back.size());
         check("json: name", "backup", back.get(0).get_name());
         check("json: complete_count", 2, back.get(0).get_complete_count());
@@ -776,19 +776,19 @@ public final class TaskScheduleTest {
         check("json: next_occurrence", task.get_next_occurrence(),
                 back.get(0).get_next_occurrence());
         check("json: expiry", task.get_expiry(), back.get(0).get_expiry());
-        check("json: stable reserialize", Task.to_str(Collections.singletonList(task)),
-                Task.to_str(back));
+        check("json: stable reserialize", TaskJson.to_str(Collections.singletonList(task)),
+                TaskJson.to_str(back));
 
         // Checks: weekly weekdays survive a round trip in sorted order.
         // Input: weekly task, interval 2, weekdays [MON, WED], no end.
         // Output: the re-serialized string matches.
         Task weekly = Task.create("weekly", null, null, at(2027, 1, 4, 9, 0), null, 2,
-                Task.Frequency.week,
+                Frequency.week,
                 Arrays.asList(DayOfWeek.WEDNESDAY, DayOfWeek.MONDAY),
                 null, null, at(2027, 1, 4, 0, 0));
-        List<Task> reloaded = Task.from_str(Task.to_str(Collections.singletonList(weekly)));
-        check("json: weekly stable reserialize", Task.to_str(Collections.singletonList(weekly)),
-                Task.to_str(reloaded));
+        List<Task> reloaded = TaskJson.from_str(TaskJson.to_str(Collections.singletonList(weekly)));
+        check("json: weekly stable reserialize", TaskJson.to_str(Collections.singletonList(weekly)),
+                TaskJson.to_str(reloaded));
     }
 
     // ------------------------------------------------------------------
