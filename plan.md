@@ -100,7 +100,7 @@ exists.
 
 ## Decisions
 
-- Daily tasks expire at midnight.
+- Expiry is the next occurrence for every frequency; daily tasks have no special case.
 - No GUI to create, edit or delete tasks yet.
 - The task JSON file is the backup and import format.
 - The CLI is a host-only tool for testing and backups; it is not in the APK.

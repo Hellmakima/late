@@ -465,6 +465,18 @@ public final class TaskScheduleTest {
                 at(2027, 1, 9, 9, 0),
                 at(2027, 1, 14, 9, 0));
 
+        // Checks: interval 1 steps one day at a time.
+        // Input: start 2027-01-01 09:00, interval 1, end count 3.
+        // Output: Jan 1, Jan 2, Jan 3.
+        schedule(
+                "daily: interval 1",
+                Task.create("test", null, null, START, null, 1, Task.Frequency.day,
+                        null, null, Task.End.count(3), NOW),
+                3, null,
+                at(2027, 1, 1, 9, 0),
+                at(2027, 1, 2, 9, 0),
+                at(2027, 1, 3, 9, 0));
+
         // Checks: a count of 1 produces exactly one occurrence.
         // Input: start 2027-01-01 09:00, interval 1, end count 1.
         // Output: just the start.
@@ -545,14 +557,15 @@ public final class TaskScheduleTest {
         check("state: valid next skips today", at(2026, 1, 6, 9, 0),
                 old.get_valid_next_time(at(2026, 1, 5, 12, 0)));
 
-        // Checks: a daily task expires at 23:59 on its occurrence day.
+        // Checks: a daily task expires at its next occurrence, with no
+        //         midnight special case.
         // Input: daily task from 2027-01-01 08:00.
-        // Output: next 08:00, expiry 23:59 the same day.
+        // Output: next Jan 1 08:00, expiry Jan 2 08:00.
         Task daily = Task.create("daily", null, null, at(2027, 1, 1, 8, 0), null, 1,
                 Task.Frequency.day, null, null, null, NOW);
         check("state: daily next", at(2027, 1, 1, 8, 0),
                 daily.get_next_occurrence());
-        check("state: daily expiry midnight", at(2027, 1, 1, 23, 59),
+        check("state: daily expiry is next occurrence", at(2027, 1, 2, 8, 0),
                 daily.get_expiry());
 
         // Checks: marking a monthly week task advances by one month.

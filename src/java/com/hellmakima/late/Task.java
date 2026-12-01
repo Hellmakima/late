@@ -223,21 +223,11 @@ public class Task {
         task.monthly_mode = monthly_mode;
         task.end = end;
 
-        // If it repeats every day, then expiry is midnight.
-        if (task.frequency == Frequency.day && interval == 1) {
-            ZonedDateTime cursor = start;
-            while (end_of_day(cursor).isBefore(now)) {
-                cursor = cursor.plusDays(interval);
-            }
-            task.next_occurrence = cursor;
-            task.expiry = end_of_day(cursor);
-        } else {
-            task.next_occurrence = start;
-            task.expiry = task.generate_next_time(start);
-            while (task.expiry.isBefore(now)) {
-                task.next_occurrence = task.expiry;
-                task.expiry = task.generate_next_time(task.next_occurrence);
-            }
+        task.next_occurrence = start;
+        task.expiry = task.generate_next_time(start);
+        while (task.expiry.isBefore(now)) {
+            task.next_occurrence = task.expiry;
+            task.expiry = task.generate_next_time(task.next_occurrence);
         }
 
         return task;
@@ -393,10 +383,6 @@ public class Task {
             default:
                 throw new IllegalStateException("Unknown frequency: " + frequency);
         }
-    }
-
-    private static ZonedDateTime end_of_day(ZonedDateTime time) {
-        return time.withHour(23).withMinute(59).withSecond(0);
     }
 
     // ------------------------------------------------------------------
