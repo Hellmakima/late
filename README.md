@@ -1,40 +1,45 @@
 # Late
 
-Minimal tasks and todos manager.
+Minimal tasks and todos manager. Pure Java, no Rust.
 
 ## Two runnable pieces
 
-- **Host CLI** - Rust, from the same `Cargo.toml`.
-- **Android app** - Rust core loaded by a small Java activity over JNI.
+- **Android app** - Java, built into an APK with `javac`, `d8`, `aapt` (v1),
+  `zipalign` and `apksigner`. No Gradle, no cargo, no aapt2.
+- **Host CLI** - the same task logic on the desktop JVM, for testing and for
+  making JSON backups.
 
 ## Android
 
 Build and install on this phone:
 
 ```sh
-cargo apk2 build --lib
-cp target/debug/apk/late.apk ~/storage/downloads/
+./build.sh
+cp build/late.apk /storage/emulated/0/Download/late.apk
 termux-open --view --content-type application/vnd.android.package-archive \
-  ~/storage/downloads/late.apk
+  /storage/emulated/0/Download/late.apk
 ```
 
-Use `--lib` always. Plain `cargo apk2 build` also tries the CLI binary and
-panics. If a build was interrupted, `rm -rf target` before rebuilding.
-
-Full architecture, build pipeline, JNI details, commands and gotchas live in
-[AGENTS.md](AGENTS.md). Product decisions and the intended file structure are
-in [plan.md](plan.md).
+`build.sh` wipes `build/` and rebuilds from scratch each time. The APK is
+signed with `~/.android/debug.keystore`.
 
 ## CLI
 
 ```sh
-cargo run
+./cli.sh list [file]
+./cli.sh toggle <index> [file]
+./cli.sh add <name> [file]
 ```
+
+`cli.sh` downloads the `org.json` jar to `~/.cache/late/json.jar` on first
+use. The JDK does not ship `org.json`; Android does.
 
 ## Tech
 
-Rust: `chrono`, `serde`, `serde_json`, `rand`, `jni`.
-Android: Java + XML, built with `cargo-apk2`, aarch64 only, no Gradle.
+Java 8 source, `java.time` (API 26+), `org.json`, framework widgets only.
+Android: `minSdkVersion` 26, `targetSdkVersion` 36, package
+`com.hellmakima.late`.
 
-`src/late/`, `pyproject.toml` and `uv.lock` are the old Python/FastAPI/htmx
-implementation. Kept for reference; not used by the CLI or the app.
+Architecture, build pipeline, JSON format, commands and gotchas live in
+[AGENTS.md](AGENTS.md). Product decisions and the intended file structure are
+in [plan.md](plan.md).

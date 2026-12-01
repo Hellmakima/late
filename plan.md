@@ -1,94 +1,100 @@
+# Plan
 
 ## Project structure
 
 late/
 |
 +-- build.sh
-+-- install.sh
-+-- clean.sh
-|
-+-- Cargo.toml
-+-- Cargo.lock
++-- cli.sh
++-- AndroidManifest.xml
 |
 +-- src/
-|   +-- lib.rs
-|   |
-|   +-- storage.rs
-|   +-- import_export.rs
-|   +-- logic.rs
-|   +-- jni.rs
-|
-+-- android/
-|   |
-|   +-- AndroidManifest.xml
-|   |
 |   +-- java/
-|   |   +-- com/example/myapp/
-|   |       +-- MainActivity.java
-|   |       +-- RustBridge.java
-|   |
-|   +-- res/
-|       |
-|       +-- layout/
-|       |   +-- activity_main.xml
-|       |   +-- page_one.xml
-|       |   +-- page_two.xml
-|       |
-|       +-- drawable/
-|       |
-|       +-- values/
-|           +-- strings.xml
-|           +-- colors.xml
-|           +-- themes.xml
+|       +-- com/hellmakima/late/
+|           +-- MainActivity.java
+|           +-- Task.java
+|           +-- Storage.java
+|           +-- TaskManager.java
+|
++-- cli/
+|   +-- com/hellmakima/late/
+|       +-- CLI.java
 |
 +-- build/
     +-- classes/
     +-- dex/
-    +-- resources/
-    +-- apk/
-    +-- lib/
+    +-- cli/
+    +-- unsigned.apk
+    +-- aligned.apk
+    +-- late.apk
 
 ## Responsibilities
 
-| File                  |  Responsibility                       |
-|-----------------------|---------------------------------------|
-| MainActivity.java     |  Activity, page navigation, UI events |
-| RustBridge.java       |  JNI declarations                     |
-| activity_main.xml     |  Main container                       |
-| page_one.xml          |  First page                           |
-| page_two.xml          |  Second page                          |
-| lib.rs                |  Rust module declarations             |
-| logic.rs              |  Application logic                    |
-| storage.rs            |  Persistent key-value storage         |
-| import_export.rs      |  File import/export                   |
-| jni.rs                |  Java-Rust interface                  |
+| File | Responsibility |
+| --- | --- |
+| MainActivity.java | Activity, UI events, SharedPreferences |
+| Task.java | Task model, schedule math, JSON |
+| Storage.java | Task-list file read/write |
+| TaskManager.java | In-memory task list, done mask |
+| CLI.java | Host commands over the same task JSON |
+| AndroidManifest.xml | Package, SDK levels, activity, launcher |
+| build.sh | javac + d8 + aapt + zipalign + apksigner |
+| cli.sh | Host JVM runner and org.json jar fetch |
 
 ## Architecture
 
              MainActivity
                   |
                   v
-              RustBridge
+             TaskManager
                   |
                   v
-              Rust (JNI)
+          Task + Storage (JSON)
+
+             CLI (host)
                   |
-          +-------+-------+
-          |       |       |
-        Logic  Storage  Import/
-                         Export
+                  v
+          Task + Storage (JSON)
+
+No JNI, no Rust, no native library. The app and the CLI share the same Java
+classes and the same JSON format.
 
 ## A few decisions
 
-**Storage**: Use Android's native SharedPreferences for persistent key-value storage. Load data into an in-memory representation at startup. Keep application state in memory and persist meaningful changes using asynchronous apply(). Don't rely on saving only when the app exits, since Android can kill the process without calling onDestroy().
-**File** import/export: Use Android's Storage Access Framework through Java's ACTION_OPEN_DOCUMENT and ACTION_CREATE_DOCUMENT. No storage permission required. Java handles file selection and passes file contents to Rust through JNI.
-**Text box**: Use Android's native EditText.
-**Components**: Keep simple components directly in the page XML files.
-**Application logic**: Keep application logic in Rust. Java should primarily handle Android-specific functionality, UI interactions and JNI communication.
-**Persistence strategy**: Keep data in memory and use SharedPreferences.apply() to asynchronously persist changes.
+**Language**: Pure Java, Java 8 source level, `snake_case` identifiers.
+Framework widgets only; no Kotlin, no androidx, no Compose.
 
+**Build**: `javac` -> `d8` -> `aapt` (v1) -> `zipalign` -> `apksigner`.
+No Gradle, no cargo, no aapt2. The UI is built in code, so there are no
+resource files and no `R` class.
+
+**Date and time**: `java.time` (`ZonedDateTime`, `DayOfWeek`), which needs
+`minSdkVersion` 26.
+
+**JSON**: `org.json`, because Android ships it. The host CLI adds the jar
+from Maven. `Task.to_str` / `Task.from_str` are the single source of truth
+for the backup format.
+
+**Storage**: Keep tasks in memory in `TaskManager`. Persist the JSON task list
+with `Storage` in `getFilesDir()`. `SharedPreferences` is for small key/value
+settings such as the done mask. `apply()` is async; do not rely on saving
+only when the app exits, since Android can kill the process without calling
+`onDestroy()`.
+
+**File import/export**: Use the Storage Access Framework through
+`ACTION_OPEN_DOCUMENT` and `ACTION_CREATE_DOCUMENT`. No storage permission
+required. Java picks the file and passes contents through `Task.from_str` /
+`Task.to_str`.
+
+**Text box**: Use the framework `EditText`.
+
+**Components**: Keep simple components in code until a resource pipeline
+exists.
 
 ## Decisions
 
-- Daily Tasks expire at midnigh
-- No gui to CRUD tasks
+- Daily tasks expire at midnight.
+- No GUI to create, edit or delete tasks yet.
+- The task JSON file is the backup and import format.
+- The CLI is a host-only tool for testing and backups; it is not in the APK.
+- Old Rust/serde and Python data files are not migrated.
