@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
-# Builds late.apk with javac + d8 + aapt + zipalign + apksigner.
-# No cargo, no Gradle, no aapt2, no resource files.
+# Builds late.apk with javac + d8 + aapt2 + zipalign + apksigner.
+# No cargo, no Gradle, no aapt (v1), no resource files.
 set -e
 
 cd "$(dirname "$0")"
@@ -32,13 +32,13 @@ d8 --min-api "$MIN_API" --lib "$PLATFORM" \
     $(find "$BUILD/classes" -name '*.class')
 
 # 3. Manifest -> base APK
-aapt package -f \
-    -M AndroidManifest.xml \
-    -I "$PLATFORM" \
-    -F "$BUILD/unsigned.apk"
+aapt2 link \
+    -o "$BUILD/unsigned.apk" \
+    --manifest AndroidManifest.xml \
+    -I "$PLATFORM"
 
 # 4. Put classes.dex at the APK root
-(cd "$BUILD/dex" && aapt add -f ../unsigned.apk classes.dex)
+(cd "$BUILD/dex" && jar uf ../unsigned.apk classes.dex)
 
 # 5. Align and sign
 zipalign -f 4 "$BUILD/unsigned.apk" "$BUILD/aligned.apk"

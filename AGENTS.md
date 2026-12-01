@@ -3,7 +3,7 @@
 Read this before touching the code. This file is for humans and agents.
 
 This branch (`java`) is pure Java. There is no Rust, no JNI, no cargo, no
-Gradle, no aapt2 and no resource files. Three runnable things:
+Gradle, no aapt (v1) and no resource files. Three runnable things:
 
 - Host CLI: `./cli.sh ...` -> `cli/com/hellmakima/late/CLI.java`.
 - Schedule tests: `./test.sh` -> `test/com/hellmakima/late/TaskScheduleTest.java`.
@@ -22,12 +22,13 @@ long work. `java.time` needs API 26, so `minSdkVersion` is 26.
 
 | Part | Where it comes from |
 | --- | --- |
-| `AndroidManifest.xml` | `AndroidManifest.xml`, compiled by `aapt` (v1) |
+| `AndroidManifest.xml` | `AndroidManifest.xml`, compiled by `aapt2 link` |
 | `classes.dex` | `src/java`, via `javac` + `d8` |
 | `META-INF/` | Signature from `~/.android/debug.keystore` |
 
-No `resources.arsc`, no `res/`, no `.so`. The UI is built in Java, so there is
-no `R` class and no `setContentView(R.layout...)`.
+No `res/`, no `.so`. `aapt2 link` still emits an empty 40-byte
+`resources.arsc`; that is expected. The UI is built in Java, so there is no
+`R` class and no `setContentView(R.layout...)`.
 
 ## 3. The build pipeline
 
@@ -36,8 +37,9 @@ no `R` class and no `setContentView(R.layout...)`.
 1. `javac -source 8 -target 8` against
    `$ANDROID_HOME/platforms/android-36/android.jar` -> `build/classes`.
 2. `d8 --min-api 26 --lib android.jar` -> `build/dex/classes.dex`.
-3. `aapt package -M AndroidManifest.xml -I android.jar` -> `build/unsigned.apk`.
-4. `aapt add` puts `classes.dex` at the APK root.
+3. `aapt2 link -o unsigned.apk --manifest AndroidManifest.xml -I android.jar`
+   -> `build/unsigned.apk`.
+4. `jar uf` puts `classes.dex` at the APK root.
 5. `zipalign -f 4`, then `apksigner` with the debug keystore.
 
 `build.sh` starts with `rm -rf build`, so every build is clean and takes a few
@@ -50,9 +52,9 @@ ANDROID_HOME=$HOME/Android/sdk
 JAVA_HOME=$PREFIX/lib/jvm/java-21-openjdk
 ```
 
-Tools come from Termux packages: `aapt`, `d8`, `apksigner`, `zipalign`,
-`openjdk-21`. `aapt2` is installed but not used. Only `aarch64-linux-android`
-is available here.
+Tools come from Termux packages: `aapt2`, `d8`, `apksigner`, `zipalign`,
+`openjdk-21`. `aapt` (v1) is still installed, but only for `dump` inspection.
+Only `aarch64-linux-android` is available here.
 
 ## 4. Java sources
 
@@ -188,9 +190,12 @@ There is no `adb` here. Build, copy, `termux-open`.
 
 - `~/storage` does not exist on this phone; use `/storage/emulated/0/...`.
 - No `R` class: do not call `findViewById(R.id...)` or reference `R.layout`.
-- `aapt` (v1) compiles the manifest. Do not add `aapt2` steps back.
-- If you add resource files, `build.sh` must gain an `aapt package -S res`
-  step and `MainActivity` must switch to `R`; that is a deliberate change.
+- `aapt2 link` compiles the manifest. `aapt` (v1) is for inspecting APKs only;
+  do not use it in `build.sh`.
+- If you add resource files, `build.sh` must gain
+  `aapt2 compile --dir res -o build/res` and pass the `.flat` files to
+  `aapt2 link`, and `MainActivity` must switch to `R`; that is a deliberate
+  change.
 - `d8 --min-api` must match `minSdkVersion` (currently 26).
 - `javac` uses `-classpath android.jar`; do not use `-bootclasspath` on JDK 21.
 - The CLI needs the `org.json` jar. The app does not, Android provides it.
@@ -201,7 +206,7 @@ There is no `adb` here. Build, copy, `termux-open`.
 | File | Owns |
 | --- | --- |
 | `AndroidManifest.xml` | Package, min/target SDK, activity, launcher |
-| `build.sh` | javac + d8 + aapt + zipalign + apksigner |
+| `build.sh` | javac + d8 + aapt2 + zipalign + apksigner |
 | `cli.sh` | Host JVM runner, fetches the org.json jar |
 | `test.sh` | Host JVM runner for the schedule tests |
 | `src/java/com/hellmakima/late/Task.java` | Model, validation, state transitions |

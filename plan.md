@@ -56,7 +56,7 @@ late/
 | CLI.java | Host commands over the same task JSON |
 | TaskScheduleTest.java | Schedule test cases ported from Python |
 | AndroidManifest.xml | Package, SDK levels, activity, launcher |
-| build.sh | javac + d8 + aapt + zipalign + apksigner |
+| build.sh | javac + d8 + aapt2 + zipalign + apksigner |
 | cli.sh | Host JVM runner and org.json jar fetch |
 | test.sh | Host JVM test runner |
 
@@ -89,9 +89,10 @@ classes and the same JSON format.
 **Language**: Pure Java, Java 8 source level, `snake_case` identifiers.
 Framework widgets only; no Kotlin, no androidx, no Compose.
 
-**Build**: `javac` -> `d8` -> `aapt` (v1) -> `zipalign` -> `apksigner`.
-No Gradle, no cargo, no aapt2. The UI is built in code, so there are no
-resource files and no `R` class.
+**Build**: `javac` -> `d8` -> `aapt2 link` -> `jar uf` -> `zipalign` ->
+`apksigner`. No Gradle, no cargo, no aapt (v1). The UI is built in code, so
+there are no resource files and no `R` class. `aapt2` still writes an empty
+`resources.arsc`.
 
 **Date and time**: `java.time` (`ZonedDateTime`, `DayOfWeek`), which needs
 `minSdkVersion` 26.

@@ -4,8 +4,8 @@ Minimal tasks and todos manager. Pure Java, no Rust.
 
 ## Three runnable pieces
 
-- **Android app** - Java, built into an APK with `javac`, `d8`, `aapt` (v1),
-  `zipalign` and `apksigner`. No Gradle, no cargo, no aapt2.
+- **Android app** - Java, built into an APK with `javac`, `d8`, `aapt2`,
+  `zipalign` and `apksigner`. No Gradle, no cargo, no aapt (v1).
 - **Host CLI** - the same task logic on the desktop JVM, for testing and for
   making JSON backups.
 - **Schedule tests** - the old Python test suite ported to Java.
