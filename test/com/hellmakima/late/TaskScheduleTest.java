@@ -43,6 +43,7 @@ public final class TaskScheduleTest {
         end_date_cases();
         state_cases();
         count_end_cases();
+        date_end_cases();
         validation_cases();
         json_cases();
 
@@ -650,6 +651,61 @@ public final class TaskScheduleTest {
         List<Task> back = Task.from_str(Task.to_str(Collections.singletonList(one)));
         check("count end: inactive survives json", false, back.get(0).is_active());
         check("count end: counter survives json", 2, back.get(0).get_scheduled_count());
+    }
+
+    // ------------------------------------------------------------------
+    // Date end
+    // ------------------------------------------------------------------
+
+    private static void date_end_cases() {
+        // Checks: an occurrence exactly on the end date is still active, and
+        //         the task deactivates when the next one goes past it.
+        // Input: daily task, end date 2027-01-03 09:00, now 2027-01-01 00:00,
+        //        mark_done 3x.
+        // Output: next Jan 1, Jan 2, Jan 3 (active), Jan 4 (inactive).
+        Task bounded = Task.create("bounded", null, null, START, null, 1,
+                Task.Frequency.day, null, null,
+                Task.End.date(at(2027, 1, 3, 9, 0)), NOW);
+        check("date end: initial active", true, bounded.is_active());
+        bounded.mark_done();
+        check("date end: active before last", true, bounded.is_active());
+        bounded.mark_done();
+        check("date end: active on end date", true, bounded.is_active());
+        check("date end: next is end date", at(2027, 1, 3, 9, 0),
+                bounded.get_next_occurrence());
+        bounded.mark_done();
+        check("date end: inactive past end date", false, bounded.is_active());
+        check("date end: next past end date", at(2027, 1, 4, 9, 0),
+                bounded.get_next_occurrence());
+
+        // Checks: a start after the end date deactivates at creation.
+        // Input: start 2027-01-05 09:00, end date 2027-01-03 09:00.
+        // Output: inactive with one occurrence scheduled.
+        Task after = Task.create("after", null, null, at(2027, 1, 5, 9, 0), null, 1,
+                Task.Frequency.day, null, null,
+                Task.End.date(at(2027, 1, 3, 9, 0)), NOW);
+        check("date end: start after date scheduled", 1, after.get_scheduled_count());
+        check("date end: start after date inactive", false, after.is_active());
+
+        // Checks: catching up from a past start can push the next occurrence
+        //         past the end date, which deactivates the task.
+        // Input: daily start 2027-01-01 09:00, now 2027-01-05 12:00,
+        //        end date 2027-01-03 09:00.
+        // Output: scheduled_count 5, inactive, next 2027-01-05 09:00.
+        Task caught = Task.create("caught", null, null, START, null, 1,
+                Task.Frequency.day, null, null,
+                Task.End.date(at(2027, 1, 3, 9, 0)), at(2027, 1, 5, 12, 0));
+        check("date end: catch up scheduled", 5, caught.get_scheduled_count());
+        check("date end: catch up inactive", false, caught.is_active());
+        check("date end: catch up next", at(2027, 1, 5, 9, 0),
+                caught.get_next_occurrence());
+
+        // Checks: a date-ended inactive task survives a JSON round trip.
+        // Input: the task whose start is after its end date.
+        // Output: inactive with one occurrence scheduled.
+        List<Task> back = Task.from_str(Task.to_str(Collections.singletonList(after)));
+        check("date end: inactive survives json", false, back.get(0).is_active());
+        check("date end: counter survives json", 1, back.get(0).get_scheduled_count());
     }
 
     // ------------------------------------------------------------------

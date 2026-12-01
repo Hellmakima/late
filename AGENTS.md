@@ -122,7 +122,8 @@ The on-disk format is the Java schema, not the old Rust/serde one:
 
 `End.count` limits the number of occurrences, not completions. `scheduled_count`
 counts occurrences from `start` (1 for the first). When it exceeds `end.count`,
-`is_active` becomes false. `End.date` never changes `is_active`.
+`is_active` becomes false. `End.date` deactivates the task once its next
+occurrence is after the date; an occurrence exactly on the date still counts.
 
 Old data is not compatible: `Tasks.json` (capital `"Month"`, `{"Week":"First"}`)
 is a Rust/serde dump, and `tasks.json` is the old Python format.

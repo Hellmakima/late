@@ -257,9 +257,15 @@ public class Task {
         update_active();
     }
 
-    /** A count end is a limit on occurrences, never on completions. */
+    /** A count end limits occurrences, a date end stops once the next one is past it. */
     private void update_active() {
-        if (end != null && end.kind == End.Kind.count && scheduled_count > end.count) {
+        if (end == null) {
+            return;
+        }
+        if (end.kind == End.Kind.count && scheduled_count > end.count) {
+            is_active = false;
+        }
+        if (end.kind == End.Kind.date && next_occurrence.isAfter(end.date)) {
             is_active = false;
         }
     }
