@@ -8,6 +8,7 @@ import android.text.InputType;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.inputmethod.InputMethodManager;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -65,6 +66,7 @@ public final class TodoScreen {
         bottom.setOrientation(LinearLayout.HORIZONTAL);
 
         input = new EditText(context);
+        Fonts.apply(input, context);
         input.setHint("Enter text");
         input.setHintTextColor(Color.GRAY);
         input.setTextColor(Color.WHITE);
@@ -74,6 +76,7 @@ public final class TodoScreen {
 
         send = new Button(context);
         send.setText("->");
+        Fonts.apply(send, context);
         send.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -149,6 +152,11 @@ public final class TodoScreen {
         input.setText(todo.text);
         input.setSelection(input.getText().length());
         input.requestFocus();
+        InputMethodManager imm = (InputMethodManager)
+                context.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
+        }
     }
 
     private void rebuild() {
@@ -175,6 +183,7 @@ public final class TodoScreen {
         row.setLayoutParams(row_lp);
 
         final TextView name = new TextView(context);
+        Fonts.apply(name, context);
         name.setText(todo.text);
         name.setTextColor(group_color(todo));
         name.setSingleLine(true);
@@ -212,6 +221,7 @@ public final class TodoScreen {
 
         Button check = new Button(context);
         check.setText(todo.done ? "x" : "v");
+        Fonts.apply(check, context);
         check.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

@@ -65,8 +65,10 @@ public final class TasksScreen {
             TextView name = new TextView(context);
             name.setText(current.get(i).get_name());
             name.setTextColor(Color.WHITE);
+            Fonts.apply(name, context);
 
             Button toggle = new Button(context);
+            Fonts.apply(toggle, context);
             toggle.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {

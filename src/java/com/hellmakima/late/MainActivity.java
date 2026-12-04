@@ -81,6 +81,7 @@ public class MainActivity extends Activity {
 
         Button import_button = new Button(this);
         import_button.setText("import json");
+        Fonts.apply(import_button, this);
         import_button.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -90,6 +91,7 @@ public class MainActivity extends Activity {
 
         Button export_button = new Button(this);
         export_button.setText("export json");
+        Fonts.apply(export_button, this);
         export_button.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -116,6 +118,7 @@ public class MainActivity extends Activity {
 
         task_tab = new Button(this);
         task_tab.setText("task");
+        Fonts.apply(task_tab, this);
         task_tab.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -125,6 +128,7 @@ public class MainActivity extends Activity {
 
         todo_tab = new Button(this);
         todo_tab.setText("todo");
+        Fonts.apply(todo_tab, this);
         todo_tab.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

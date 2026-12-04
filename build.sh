@@ -32,9 +32,15 @@ d8 --min-api "$MIN_API" --lib "$PLATFORM" \
     $(find "$BUILD/classes" -name '*.class')
 
 # 3. Manifest -> base APK
+ASSETS=
+if [ -d assets ]; then
+    ASSETS="-A assets"
+fi
+
 aapt2 link \
     -o "$BUILD/unsigned.apk" \
     --manifest AndroidManifest.xml \
+    $ASSETS \
     -I "$PLATFORM"
 
 # 4. Put classes.dex at the APK root
