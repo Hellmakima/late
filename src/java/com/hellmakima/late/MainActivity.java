@@ -9,7 +9,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.BufferedReader;
@@ -19,12 +18,12 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Activity and UI glue. No JNI and no resources: the screen is built in code,
- * because this branch builds without aapt2.
+ * App shell: shared import/export actions, a task tab and an empty todo tab.
+ *
+ * <p>No JNI and no resources: the screen is built in code.
  */
 public class MainActivity extends Activity {
 
@@ -33,9 +32,11 @@ public class MainActivity extends Activity {
     private static final int REQ_EXPORT = 2;
 
     private final TaskManager tasks = new TaskManager();
-    private final List<TextView> names = new ArrayList<>();
-    private final List<Button> buttons = new ArrayList<>();
-    private LinearLayout task_list;
+    private LinearLayout content;
+    private Button task_tab;
+    private Button todo_tab;
+    private TasksScreen tasks_screen;
+    private View todo_screen;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,7 +54,14 @@ public class MainActivity extends Activity {
         } else {
             tasks.init(0);
         }
-        rebuild_rows();
+
+        tasks_screen = new TasksScreen(this, tasks, new Runnable() {
+            @Override
+            public void run() {
+                save();
+            }
+        });
+        show_tasks();
     }
 
     private File task_file() {
@@ -94,55 +102,55 @@ public class MainActivity extends Activity {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(actions, row_params(ViewGroup.LayoutParams.MATCH_PARENT));
 
-        task_list = new LinearLayout(this);
-        task_list.setOrientation(LinearLayout.VERTICAL);
-        root.addView(task_list, row_params(ViewGroup.LayoutParams.MATCH_PARENT));
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        root.addView(content, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        todo_screen = new LinearLayout(this);
+
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+
+        task_tab = new Button(this);
+        task_tab.setText("task");
+        task_tab.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                show_tasks();
+            }
+        });
+
+        todo_tab = new Button(this);
+        todo_tab.setText("todo");
+        todo_tab.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                show_todos();
+            }
+        });
+
+        tabs.addView(task_tab, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tabs.addView(todo_tab, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(tabs, row_params(ViewGroup.LayoutParams.MATCH_PARENT));
 
         return root;
     }
 
-    private void rebuild_rows() {
-        task_list.removeAllViews();
-        names.clear();
-        buttons.clear();
-
-        List<Task> current = tasks.get_tasks();
-        for (int i = 0; i < current.size(); i++) {
-            final int index = i;
-
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-
-            TextView name = new TextView(this);
-            name.setText(current.get(i).get_name());
-            name.setTextColor(Color.WHITE);
-            names.add(name);
-
-            Button toggle = new Button(this);
-            toggle.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    tasks.toggle(index);
-                    refresh();
-                    save();
-                }
-            });
-            buttons.add(toggle);
-
-            row.addView(name, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(toggle, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            task_list.addView(row, row_params(ViewGroup.LayoutParams.MATCH_PARENT));
-        }
-        refresh();
+    private void show_tasks() {
+        content.removeAllViews();
+        content.addView(tasks_screen.get_view());
+        task_tab.setTextColor(Color.WHITE);
+        todo_tab.setTextColor(Color.GRAY);
     }
 
-    private void refresh() {
-        for (int i = 0; i < buttons.size(); i++) {
-            buttons.get(i).setText(tasks.is_done(i) ? "Done" : "Todo");
-        }
+    private void show_todos() {
+        content.removeAllViews();
+        content.addView(todo_screen);
+        task_tab.setTextColor(Color.GRAY);
+        todo_tab.setTextColor(Color.WHITE);
     }
 
     private void save() {
@@ -157,7 +165,9 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
-        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "application/json", "text/plain", "*/*" });
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+                "application/json", "text/plain", "*/*"
+        });
         startActivityForResult(intent, REQ_IMPORT);
     }
 
@@ -191,7 +201,7 @@ public class MainActivity extends Activity {
             String json = read_uri(uri);
             List<Task> loaded = TaskJson.from_str(json);
             tasks.replace_tasks(loaded);
-            rebuild_rows();
+            tasks_screen.reload();
             save();
             Toast.makeText(this, "imported " + loaded.size() + " tasks", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
@@ -215,7 +225,8 @@ public class MainActivity extends Activity {
             throw new IOException("cannot open " + uri);
         }
         try {
-            BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(in, StandardCharsets.UTF_8));
             StringBuilder out = new StringBuilder();
             char[] buf = new char[4096];
             int n;

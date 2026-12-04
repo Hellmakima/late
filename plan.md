@@ -13,6 +13,7 @@ late/
 |   +-- java/
 |       +-- com/hellmakima/late/
 |           +-- MainActivity.java
+|           +-- TasksScreen.java
 |           +-- Frequency.java
 |           +-- Week.java
 |           +-- MonthlyMode.java
@@ -43,7 +44,8 @@ late/
 
 | File | Responsibility |
 | --- | --- |
-| MainActivity.java | Activity, UI events, SharedPreferences |
+| MainActivity.java | Activity, tabs, import/export, JSON persistence |
+| TasksScreen.java | Task tab rows and toggles |
 | Frequency.java | Repeat unit enum |
 | Week.java | Week-of-month position enum |
 | MonthlyMode.java | Fixed date or week-of-month |
@@ -52,7 +54,7 @@ late/
 | Task.java | Task model, validation, state transitions |
 | TaskJson.java | JSON format (`to_str` / `from_str`) |
 | Storage.java | Task-list file read/write |
-| TaskManager.java | In-memory task list, done mask |
+| TaskManager.java | In-memory task list |
 | CLI.java | Host commands over the same task JSON |
 | TaskScheduleTest.java | Schedule test cases ported from Python |
 | AndroidManifest.xml | Package, SDK levels, activity, launcher |
@@ -106,10 +108,8 @@ truth for the backup format.
 `TaskJson` can read and write them without getter boilerplate.
 
 **Storage**: Keep tasks in memory in `TaskManager`. Persist the JSON task list
-with `Storage` in `getFilesDir()`. `SharedPreferences` is for small key/value
-settings such as the done mask. `apply()` is async; do not rely on saving
-only when the app exits, since Android can kill the process without calling
-`onDestroy()`.
+with `Storage` in `getFilesDir()/tasks.json`, saving on each change. Do not
+wait for `onDestroy()`, since Android can kill the process without calling it.
 
 **File import/export**: Use the Storage Access Framework through
 `ACTION_OPEN_DOCUMENT` and `ACTION_CREATE_DOCUMENT`. No storage permission

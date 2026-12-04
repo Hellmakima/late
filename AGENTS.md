@@ -64,8 +64,10 @@ Only `aarch64-linux-android` is available here.
 - `Frequency.java`, `Week.java`, `MonthlyMode.java`, `End.java` are the small
   model types.
 - `Storage.java` reads and writes a task list file.
-- `TaskManager.java` is the in-memory list and the done-mask logic.
-- `MainActivity.java` owns the activity lifecycle and the UI.
+- `TaskManager.java` is the in-memory list and its state transitions.
+- `MainActivity.java` owns the activity, the shared import/export actions and
+  the bottom tab bar.
+- `TasksScreen.java` renders the task tab; the todo tab is blank for now.
 
 `Task` fields are package-private so `TaskJson` can persist them; the package
 is the module. Keep persistence out of `Task` and schedule math out of both.
@@ -87,8 +89,8 @@ Rules:
 ## 5. State, storage, threading
 
 - `TaskManager` keeps tasks in memory. `MainActivity` keeps only view state.
-- `SharedPreferences` stores the done mask (`late_state` / `done_mask`).
-  `apply()` is async; do not rely on `onDestroy()` to save.
+- Tasks persist as JSON in `getFilesDir()/tasks.json`; save on every change,
+  not only in `onDestroy()`.
 - `Storage.load_tasks(File)` / `Storage.unload_tasks(File, List<Task>)` do the
   JSON file IO. On Android pass `getFilesDir()`; `Storage` does not hardcode
   a path.
@@ -217,8 +219,9 @@ There is no `adb` here. Build, copy, `termux-open`.
 | `src/java/com/hellmakima/late/MonthlyMode.java` | Fixed date or week-of-month |
 | `src/java/com/hellmakima/late/End.java` | Count or date end |
 | `src/java/com/hellmakima/late/Storage.java` | Task-list file IO |
-| `src/java/com/hellmakima/late/TaskManager.java` | In-memory state, done mask |
-| `src/java/com/hellmakima/late/MainActivity.java` | Activity and code-built UI |
+| `src/java/com/hellmakima/late/TaskManager.java` | In-memory state |
+| `src/java/com/hellmakima/late/MainActivity.java` | Activity, tabs, import/export |
+| `src/java/com/hellmakima/late/TasksScreen.java` | Task tab rows |
 | `cli/com/hellmakima/late/CLI.java` | Host CLI commands |
 | `test/com/hellmakima/late/TaskScheduleTest.java` | Schedule test cases |
 | `plan.md` | Structure and product decisions |
@@ -226,9 +229,8 @@ There is no `adb` here. Build, copy, `termux-open`.
 
 ## 11. Next steps
 
-- Wire `Storage` into `MainActivity` so tasks persist as JSON in
-  `getFilesDir()` instead of only the done mask.
-- Add SAF import/export (`ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`)
+- Done: `Storage` persists tasks as JSON in `getFilesDir()/tasks.json`.
+- Done: SAF import/export (`ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`)
   using `TaskJson.from_str` / `TaskJson.to_str`.
 - Move the two starter tasks out of `TaskManager` into real task CRUD.
 - The homescreen widget needs a `<receiver>` in `AndroidManifest.xml`.
