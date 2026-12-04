@@ -67,7 +67,8 @@ Only `aarch64-linux-android` is available here.
 - `TaskManager.java` is the in-memory list and its state transitions.
 - `MainActivity.java` owns the activity, the shared import/export actions and
   the bottom tab bar.
-- `TasksScreen.java` renders the task tab; the todo tab is blank for now.
+- `TasksScreen.java` renders the task tab.
+- `TodoScreen.java` renders the plain todo list; `Todo.java` is its item model.
 
 `Task` fields are package-private so `TaskJson` can persist them; the package
 is the module. Keep persistence out of `Task` and schedule math out of both.
@@ -222,6 +223,8 @@ There is no `adb` here. Build, copy, `termux-open`.
 | `src/java/com/hellmakima/late/TaskManager.java` | In-memory state |
 | `src/java/com/hellmakima/late/MainActivity.java` | Activity, tabs, import/export |
 | `src/java/com/hellmakima/late/TasksScreen.java` | Task tab rows |
+| `src/java/com/hellmakima/late/TodoScreen.java` | Todo tab rows and input |
+| `src/java/com/hellmakima/late/Todo.java` | One-off todo item |
 | `cli/com/hellmakima/late/CLI.java` | Host CLI commands |
 | `test/com/hellmakima/late/TaskScheduleTest.java` | Schedule test cases |
 | `plan.md` | Structure and product decisions |

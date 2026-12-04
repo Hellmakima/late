@@ -21,7 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * App shell: shared import/export actions, a task tab and an empty todo tab.
+ * App shell: shared import/export actions, the task tab and the todo tab.
  *
  * <p>No JNI and no resources: the screen is built in code.
  */
@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
     private Button task_tab;
     private Button todo_tab;
     private TasksScreen tasks_screen;
-    private View todo_screen;
+    private TodoScreen todo_screen;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
         root.addView(content, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        todo_screen = new LinearLayout(this);
+        todo_screen = new TodoScreen(this);
 
         LinearLayout tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
@@ -147,8 +147,9 @@ public class MainActivity extends Activity {
     }
 
     private void show_todos() {
+        todo_screen.on_show();
         content.removeAllViews();
-        content.addView(todo_screen);
+        content.addView(todo_screen.get_view());
         task_tab.setTextColor(Color.GRAY);
         todo_tab.setTextColor(Color.WHITE);
     }

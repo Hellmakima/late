@@ -14,6 +14,8 @@ late/
 |       +-- com/hellmakima/late/
 |           +-- MainActivity.java
 |           +-- TasksScreen.java
+|           +-- TodoScreen.java
+|           +-- Todo.java
 |           +-- Frequency.java
 |           +-- Week.java
 |           +-- MonthlyMode.java
@@ -46,6 +48,8 @@ late/
 | --- | --- |
 | MainActivity.java | Activity, tabs, import/export, JSON persistence |
 | TasksScreen.java | Task tab rows and toggles |
+| TodoScreen.java | Todo tab rows, input and gestures |
+| Todo.java | One-off todo item |
 | Frequency.java | Repeat unit enum |
 | Week.java | Week-of-month position enum |
 | MonthlyMode.java | Fixed date or week-of-month |
