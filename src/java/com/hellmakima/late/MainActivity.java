@@ -2,6 +2,7 @@ package com.hellmakima.late;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -62,6 +63,7 @@ public class MainActivity extends Activity {
     private View build_ui() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.BLACK);
         int pad = dp(16);
         root.setPadding(pad, pad, pad, pad);
 
@@ -113,6 +115,7 @@ public class MainActivity extends Activity {
 
             TextView name = new TextView(this);
             name.setText(current.get(i).get_name());
+            name.setTextColor(Color.WHITE);
             names.add(name);
 
             Button toggle = new Button(this);
