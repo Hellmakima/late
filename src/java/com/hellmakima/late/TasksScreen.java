@@ -2,6 +2,7 @@ package com.hellmakima.late;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -25,6 +26,7 @@ public final class TasksScreen {
     private final LinearLayout root;
     private final LinearLayout task_list;
     private final List<Button> buttons = new ArrayList<>();
+    private final List<Integer> indices = new ArrayList<>();
 
     public TasksScreen(Context context, TaskManager tasks, Runnable on_change) {
         this.context = context;
@@ -33,6 +35,7 @@ public final class TasksScreen {
 
         root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.BOTTOM);
 
         task_list = new LinearLayout(context);
         task_list.setOrientation(LinearLayout.VERTICAL);
@@ -49,9 +52,11 @@ public final class TasksScreen {
     public void reload() {
         task_list.removeAllViews();
         buttons.clear();
+        indices.clear();
 
         List<Task> current = tasks.get_tasks();
-        for (int i = 0; i < current.size(); i++) {
+        // Bottom-up: first task sits at the bottom, later ones stack above it.
+        for (int i = current.size() - 1; i >= 0; i--) {
             final int index = i;
 
             LinearLayout row = new LinearLayout(context);
@@ -71,6 +76,7 @@ public final class TasksScreen {
                 }
             });
             buttons.add(toggle);
+            indices.add(index);
 
             row.addView(name, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -84,7 +90,8 @@ public final class TasksScreen {
 
     private void refresh() {
         for (int i = 0; i < buttons.size(); i++) {
-            buttons.get(i).setText(tasks.is_done(i) ? "Done" : "Todo");
+            int index = indices.get(i);
+            buttons.get(i).setText(tasks.is_done(index) ? "Done" : "Todo");
         }
     }
 

@@ -3,8 +3,10 @@ package com.hellmakima.late;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.view.GestureDetector;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -37,6 +39,7 @@ public final class TodoScreen {
     private final Context context;
     private final List<Todo> todos = new ArrayList<>();
     private final LinearLayout root;
+    private final ScrollView scroll;
     private final LinearLayout list;
     private final EditText input;
     private final Button send;
@@ -48,10 +51,13 @@ public final class TodoScreen {
         root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        ScrollView scroll = new ScrollView(context);
+        scroll = new ScrollView(context);
+        scroll.setFillViewport(true);
         list = new LinearLayout(context);
         list.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(list);
+        list.setGravity(Gravity.BOTTOM);
+        scroll.addView(list, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -118,6 +124,12 @@ public final class TodoScreen {
         }
         input.setText("");
         rebuild();
+        scroll.post(new Runnable() {
+            @Override
+            public void run() {
+                scroll.fullScroll(View.FOCUS_DOWN);
+            }
+        });
     }
 
     private void cancel_edit() {
@@ -142,7 +154,7 @@ public final class TodoScreen {
     private void rebuild() {
         list.removeAllViews();
         for (int i = 0; i < todos.size(); i++) {
-            list.addView(build_row(i), row_params(ViewGroup.LayoutParams.MATCH_PARENT));
+            list.addView(build_row(i));
         }
     }
 
@@ -151,8 +163,16 @@ public final class TodoScreen {
 
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        int pad = dp(4);
-        row.setPadding(0, pad, 0, pad);
+        int pad = dp(8);
+        int gap = dp(4);
+        row.setPadding(pad, pad, pad, pad);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(30, 30, 30));
+        bg.setCornerRadius(dp(12));
+        row.setBackground(bg);
+        LinearLayout.LayoutParams row_lp = row_params(ViewGroup.LayoutParams.MATCH_PARENT);
+        row_lp.setMargins(0, gap, 0, gap);
+        row.setLayoutParams(row_lp);
 
         final TextView name = new TextView(context);
         name.setText(todo.text);

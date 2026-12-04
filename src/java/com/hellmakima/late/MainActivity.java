@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.view.Gravity;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -104,6 +105,7 @@ public class MainActivity extends Activity {
 
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.BOTTOM);
         root.addView(content, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -142,16 +144,21 @@ public class MainActivity extends Activity {
     private void show_tasks() {
         content.removeAllViews();
         content.addView(tasks_screen.get_view());
-        task_tab.setTextColor(Color.WHITE);
-        todo_tab.setTextColor(Color.GRAY);
+        set_tab_active(task_tab, true);
+        set_tab_active(todo_tab, false);
     }
 
     private void show_todos() {
         todo_screen.on_show();
         content.removeAllViews();
         content.addView(todo_screen.get_view());
-        task_tab.setTextColor(Color.GRAY);
-        todo_tab.setTextColor(Color.WHITE);
+        set_tab_active(task_tab, false);
+        set_tab_active(todo_tab, true);
+    }
+
+    private void set_tab_active(Button tab, boolean active) {
+        tab.setTextColor(active ? Color.WHITE : Color.GRAY);
+        tab.setBackgroundColor(active ? Color.rgb(50, 50, 50) : Color.BLACK);
     }
 
     private void save() {
