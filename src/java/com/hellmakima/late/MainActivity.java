@@ -29,6 +29,7 @@ import java.util.List;
 public class MainActivity extends Activity {
 
     private static final String TASKS_FILE = "tasks.json";
+    private static final String TODOS_FILE = "todos.json";
     private static final int REQ_IMPORT = 1;
     private static final int REQ_EXPORT = 2;
 
@@ -56,10 +57,19 @@ public class MainActivity extends Activity {
             tasks.init(0);
         }
 
+        File todo_file = todo_file();
+        if (todo_file.exists()) {
+            try {
+                todo_screen.load(Storage.load_todos(todo_file));
+            } catch (Exception e) {
+                Toast.makeText(this, "todo load failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }
+
         tasks_screen = new TasksScreen(this, tasks, new Runnable() {
             @Override
             public void run() {
-                save();
+                save_tasks();
             }
         });
         show_tasks();
@@ -67,6 +77,10 @@ public class MainActivity extends Activity {
 
     private File task_file() {
         return new File(getFilesDir(), TASKS_FILE);
+    }
+
+    private File todo_file() {
+        return new File(getFilesDir(), TODOS_FILE);
     }
 
     private View build_ui() {
@@ -111,7 +125,12 @@ public class MainActivity extends Activity {
         root.addView(content, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        todo_screen = new TodoScreen(this);
+        todo_screen = new TodoScreen(this, new Runnable() {
+            @Override
+            public void run() {
+                save_todos();
+            }
+        });
 
         LinearLayout tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
@@ -165,11 +184,19 @@ public class MainActivity extends Activity {
         tab.setBackgroundColor(active ? Color.rgb(50, 50, 50) : Color.BLACK);
     }
 
-    private void save() {
+    private void save_tasks() {
         try {
             Storage.unload_tasks(task_file(), tasks.get_tasks());
         } catch (Exception e) {
             Toast.makeText(this, "save failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void save_todos() {
+        try {
+            Storage.unload_todos(todo_file(), todo_screen.get_todos());
+        } catch (Exception e) {
+            Toast.makeText(this, "todo save failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -214,7 +241,7 @@ public class MainActivity extends Activity {
             List<Task> loaded = TaskJson.from_str(json);
             tasks.replace_tasks(loaded);
             tasks_screen.reload();
-            save();
+            save_tasks();
             Toast.makeText(this, "imported " + loaded.size() + " tasks", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             Toast.makeText(this, "import failed: " + e.getMessage(), Toast.LENGTH_LONG).show();

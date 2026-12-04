@@ -35,4 +35,22 @@ public final class Storage {
             throw new UncheckedIOException("Failed to write " + file, e);
         }
     }
+
+    public static List<Todo> load_todos(File file) {
+        try {
+            String contents = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+            return TodoJson.from_str(contents);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to read " + file, e);
+        }
+    }
+
+    public static void unload_todos(File file, List<Todo> todos) {
+        try {
+            String json = TodoJson.to_str(todos);
+            Files.write(file.toPath(), json.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to write " + file, e);
+        }
+    }
 }

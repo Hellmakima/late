@@ -68,7 +68,9 @@ Only `aarch64-linux-android` is available here.
 - `MainActivity.java` owns the activity, the shared import/export actions and
   the bottom tab bar.
 - `TasksScreen.java` renders the task tab.
-- `TodoScreen.java` renders the plain todo list; `Todo.java` is its item model.
+- `TodoScreen.java` renders the plain todo list; `Todo.java` is its item model
+  (`text`, `done`, `created_at`, `planned_date`).
+- `TodoJson.java` owns todo persistence in `getFilesDir()/todos.json`.
 
 `Task` fields are package-private so `TaskJson` can persist them; the package
 is the module. Keep persistence out of `Task` and schedule math out of both.
@@ -90,8 +92,8 @@ Rules:
 ## 5. State, storage, threading
 
 - `TaskManager` keeps tasks in memory. `MainActivity` keeps only view state.
-- Tasks persist as JSON in `getFilesDir()/tasks.json`; save on every change,
-  not only in `onDestroy()`.
+- Tasks persist as JSON in `getFilesDir()/tasks.json`, todos in `todos.json`;
+  save on every change, not only in `onDestroy()`.
 - `Storage.load_tasks(File)` / `Storage.unload_tasks(File, List<Task>)` do the
   JSON file IO. On Android pass `getFilesDir()`; `Storage` does not hardcode
   a path.
@@ -225,6 +227,7 @@ There is no `adb` here. Build, copy, `termux-open`.
 | `src/java/com/hellmakima/late/TasksScreen.java` | Task tab rows |
 | `src/java/com/hellmakima/late/TodoScreen.java` | Todo tab rows and input |
 | `src/java/com/hellmakima/late/Todo.java` | One-off todo item |
+| `src/java/com/hellmakima/late/TodoJson.java` | Todo JSON format |
 | `cli/com/hellmakima/late/CLI.java` | Host CLI commands |
 | `test/com/hellmakima/late/TaskScheduleTest.java` | Schedule test cases |
 | `plan.md` | Structure and product decisions |

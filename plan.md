@@ -50,6 +50,7 @@ late/
 | TasksScreen.java | Task tab rows and toggles |
 | TodoScreen.java | Todo tab rows, input and gestures |
 | Todo.java | One-off todo item |
+| TodoJson.java | Todo JSON format |
 | Frequency.java | Repeat unit enum |
 | Week.java | Week-of-month position enum |
 | MonthlyMode.java | Fixed date or week-of-month |

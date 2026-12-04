@@ -1,5 +1,6 @@
 package com.hellmakima.late;
 
+import android.app.DatePickerDialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -12,11 +13,13 @@ import android.view.inputmethod.InputMethodManager;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.DatePicker;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,16 +41,20 @@ public final class TodoScreen {
     };
 
     private final Context context;
+    private final Runnable on_change;
     private final List<Todo> todos = new ArrayList<>();
     private final LinearLayout root;
     private final ScrollView scroll;
     private final LinearLayout list;
     private final EditText input;
+    private final Button date_button;
     private final Button send;
     private int editing_index = -1;
+    private LocalDate planned_date;
 
-    public TodoScreen(Context context) {
+    public TodoScreen(Context context, Runnable on_change) {
         this.context = context;
+        this.on_change = on_change;
 
         root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -74,6 +81,16 @@ public final class TodoScreen {
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setSingleLine(true);
 
+        date_button = new Button(context);
+        date_button.setText("date");
+        Fonts.apply(date_button, context);
+        date_button.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                open_date_picker();
+            }
+        });
+
         send = new Button(context);
         send.setText("->");
         Fonts.apply(send, context);
@@ -86,6 +103,8 @@ public final class TodoScreen {
 
         bottom.addView(input, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bottom.addView(date_button, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         bottom.addView(send, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(bottom, row_params(ViewGroup.LayoutParams.MATCH_PARENT));
@@ -93,6 +112,16 @@ public final class TodoScreen {
 
     public View get_view() {
         return root;
+    }
+
+    public List<Todo> get_todos() {
+        return new ArrayList<>(todos);
+    }
+
+    public void load(List<Todo> saved) {
+        todos.clear();
+        todos.addAll(saved);
+        rebuild();
     }
 
     /** Called when the tab becomes visible: done items no longer need to linger. */
@@ -111,6 +140,7 @@ public final class TodoScreen {
         }
         if (changed) {
             rebuild();
+            on_change.run();
         }
     }
 
@@ -120,13 +150,19 @@ public final class TodoScreen {
             return;
         }
         if (editing_index >= 0 && editing_index < todos.size()) {
-            todos.get(editing_index).text = text;
+            Todo todo = todos.get(editing_index);
+            todo.text = text;
+            todo.planned_date = planned_date;
             editing_index = -1;
         } else {
-            todos.add(new Todo(text, System.currentTimeMillis()));
+            Todo todo = new Todo(text, System.currentTimeMillis());
+            todo.planned_date = planned_date;
+            todos.add(todo);
         }
         input.setText("");
+        clear_planned_date();
         rebuild();
+        on_change.run();
         scroll.post(new Runnable() {
             @Override
             public void run() {
@@ -138,6 +174,29 @@ public final class TodoScreen {
     private void cancel_edit() {
         editing_index = -1;
         input.setText("");
+        clear_planned_date();
+    }
+
+    private void open_date_picker() {
+        LocalDate base = planned_date != null ? planned_date : LocalDate.now();
+        DatePickerDialog dialog = new DatePickerDialog(
+                context,
+                new DatePickerDialog.OnDateSetListener() {
+                    @Override
+                    public void onDateSet(DatePicker view, int year, int month, int day) {
+                        planned_date = LocalDate.of(year, month + 1, day);
+                        date_button.setText(planned_date.toString());
+                    }
+                },
+                base.getYear(),
+                base.getMonthValue() - 1,
+                base.getDayOfMonth());
+        dialog.show();
+    }
+
+    private void clear_planned_date() {
+        planned_date = null;
+        date_button.setText("date");
     }
 
     private void start_edit(int index) {
@@ -151,6 +210,8 @@ public final class TodoScreen {
         editing_index = index;
         input.setText(todo.text);
         input.setSelection(input.getText().length());
+        planned_date = todo.planned_date;
+        date_button.setText(planned_date == null ? "date" : planned_date.toString());
         input.requestFocus();
         InputMethodManager imm = (InputMethodManager)
                 context.getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -230,6 +291,7 @@ public final class TodoScreen {
                     cancel_edit();
                 }
                 rebuild();
+                on_change.run();
             }
         });
 
