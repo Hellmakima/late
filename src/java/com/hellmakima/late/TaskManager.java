@@ -37,6 +37,15 @@ public final class TaskManager {
         }
     }
 
+    public List<Task> get_tasks() {
+        return new ArrayList<>(tasks);
+    }
+
+    public void replace_tasks(List<Task> new_tasks) {
+        tasks.clear();
+        tasks.addAll(new_tasks);
+    }
+
     public String task_name(int i) {
         if (i < 0 || i >= tasks.size()) {
             return "";
