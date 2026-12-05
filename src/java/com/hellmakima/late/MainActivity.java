@@ -49,6 +49,8 @@ public class MainActivity extends Activity {
         if (file.exists()) {
             try {
                 tasks.replace_tasks(Storage.load_tasks(file));
+                tasks.catch_up(java.time.ZonedDateTime.now());
+                Storage.unload_tasks(file, tasks.get_tasks());
             } catch (Exception e) {
                 Toast.makeText(this, "load failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }

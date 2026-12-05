@@ -197,6 +197,26 @@ public class Task {
         complete_count += 1;
     }
 
+    /** True when the task is in its due window. */
+    public boolean is_due(ZonedDateTime now) {
+        return is_active && next_occurrence.isBefore(now) && now.isBefore(expiry);
+    }
+
+    /** True when the due window expired less than 1 day ago. */
+    public boolean is_late(ZonedDateTime now) {
+        return is_active && !now.isBefore(expiry) && now.isBefore(expiry.plusDays(1));
+    }
+
+    /** Skip missed windows that expired more than 1 day ago. */
+    public void catch_up(ZonedDateTime now) {
+        while (is_active && expiry.plusDays(1).isBefore(now)) {
+            next_occurrence = expiry;
+            expiry = generate_next_time(next_occurrence);
+            scheduled_count += 1;
+            update_active();
+        }
+    }
+
     /** Advances occurrences from `next_occurrence` until finding the first future time. */
     public ZonedDateTime get_valid_next_time() {
         return get_valid_next_time(ZonedDateTime.now());

@@ -9,24 +9,22 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The task tab: one row per task with a toggle button.
- *
- * <p>The shell ({@link MainActivity}) owns the task list and the import/export
- * actions. This screen only renders the list and reports changes.
+ * The task tab: shows due/late tasks and lets the user mark them done.
  */
 public final class TasksScreen {
+
+    private static final int LATE_BG = Color.rgb(60, 20, 20);
 
     private final Context context;
     private final TaskManager tasks;
     private final Runnable on_change;
     private final LinearLayout root;
     private final LinearLayout task_list;
-    private final List<Button> buttons = new ArrayList<>();
-    private final List<Integer> indices = new ArrayList<>();
 
     public TasksScreen(Context context, TaskManager tasks, Runnable on_change) {
         this.context = context;
@@ -50,50 +48,50 @@ public final class TasksScreen {
 
     /** Rebuild the rows, e.g. after an import changed the task list. */
     public void reload() {
-        task_list.removeAllViews();
-        buttons.clear();
-        indices.clear();
+        ZonedDateTime now = ZonedDateTime.now();
+        tasks.catch_up(now);
 
+        task_list.removeAllViews();
         List<Task> current = tasks.get_tasks();
-        // Bottom-up: first task sits at the bottom, later ones stack above it.
+        // Bottom-up: first visible task sits at the bottom, later ones stack above it.
         for (int i = current.size() - 1; i >= 0; i--) {
             final int index = i;
+            Task task = current.get(i);
+            boolean due = task.is_due(now);
+            boolean late = task.is_late(now);
+            if (!due && !late) {
+                continue;
+            }
 
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
+            if (late) {
+                row.setBackgroundColor(LATE_BG);
+            }
 
             TextView name = new TextView(context);
-            name.setText(current.get(i).get_name());
+            name.setText(task.get_name());
             name.setTextColor(Color.WHITE);
             Fonts.apply(name, context);
 
-            Button toggle = new Button(context);
-            Fonts.apply(toggle, context);
-            toggle.setOnClickListener(new View.OnClickListener() {
+            Button done = new Button(context);
+            done.setText("done");
+            Fonts.apply(done, context);
+            done.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     tasks.toggle(index);
-                    refresh();
+                    reload();
                     on_change.run();
                 }
             });
-            buttons.add(toggle);
-            indices.add(index);
 
             row.addView(name, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(toggle, new LinearLayout.LayoutParams(
+            row.addView(done, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             task_list.addView(row, row_params(ViewGroup.LayoutParams.MATCH_PARENT));
-        }
-        refresh();
-    }
-
-    private void refresh() {
-        for (int i = 0; i < buttons.size(); i++) {
-            int index = indices.get(i);
-            buttons.get(i).setText(tasks.is_done(index) ? "Done" : "Todo");
         }
     }
 

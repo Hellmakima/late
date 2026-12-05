@@ -46,6 +46,12 @@ public final class TaskManager {
         tasks.addAll(new_tasks);
     }
 
+    public void catch_up(ZonedDateTime now) {
+        for (Task task : tasks) {
+            task.catch_up(now);
+        }
+    }
+
     public String task_name(int i) {
         if (i < 0 || i >= tasks.size()) {
             return "";
