@@ -71,7 +71,7 @@ public final class Schedule {
 
     private static ZonedDateTime next_month(
             ZonedDateTime from_time, ZonedDateTime start, int interval, MonthlyMode monthly_mode) {
-        if (monthly_mode.kind == MonthlyMode.Kind.date) {
+        if (monthly_mode == null || monthly_mode.kind == MonthlyMode.Kind.date) {
             int year = from_time.getYear();
             int month = from_time.getMonthValue() + interval;
             year += (month - 1) / 12;
