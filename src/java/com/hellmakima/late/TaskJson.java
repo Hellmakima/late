@@ -47,7 +47,7 @@ public final class TaskJson {
         }
     }
 
-    private static JSONObject to_json(Task task) throws JSONException {
+    static JSONObject to_json(Task task) throws JSONException {
         JSONObject json = new JSONObject();
         json.put("id", task.id);
         json.put("name", task.name);
@@ -100,7 +100,7 @@ public final class TaskJson {
         return json;
     }
 
-    private static Task from_json(JSONObject json) throws JSONException {
+    static Task from_json(JSONObject json) throws JSONException {
         Task task = new Task();
         task.id = json.getInt("id");
         task.name = json.getString("name");

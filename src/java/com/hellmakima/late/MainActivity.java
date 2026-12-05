@@ -50,11 +50,8 @@ public class MainActivity extends Activity {
             try {
                 tasks.replace_tasks(Storage.load_tasks(file));
             } catch (Exception e) {
-                tasks.init(0);
                 Toast.makeText(this, "load failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
-        } else {
-            tasks.init(0);
         }
 
         File todo_file = todo_file();
@@ -214,7 +211,7 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/json");
-        intent.putExtra(Intent.EXTRA_TITLE, "tasks.json");
+        intent.putExtra(Intent.EXTRA_TITLE, "late.json");
         startActivityForResult(intent, REQ_EXPORT);
     }
 
@@ -238,11 +235,19 @@ public class MainActivity extends Activity {
     private void import_json(Uri uri) {
         try {
             String json = read_uri(uri);
-            List<Task> loaded = TaskJson.from_str(json);
-            tasks.replace_tasks(loaded);
-            tasks_screen.reload();
-            save_tasks();
-            Toast.makeText(this, "imported " + loaded.size() + " tasks", Toast.LENGTH_SHORT).show();
+            BackupJson.Backup backup = BackupJson.from_str(json);
+            if (backup.tasks != null) {
+                tasks.replace_tasks(backup.tasks);
+                tasks_screen.reload();
+                save_tasks();
+            }
+            if (backup.todos != null) {
+                todo_screen.load(backup.todos);
+                save_todos();
+            }
+            int task_count = backup.tasks == null ? 0 : backup.tasks.size();
+            int todo_count = backup.todos == null ? 0 : backup.todos.size();
+            Toast.makeText(this, "imported " + task_count + " tasks, " + todo_count + " todos", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             Toast.makeText(this, "import failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
@@ -250,9 +255,9 @@ public class MainActivity extends Activity {
 
     private void export_json(Uri uri) {
         try {
-            String json = TaskJson.to_str(tasks.get_tasks());
+            String json = BackupJson.to_str(tasks.get_tasks(), todo_screen.get_todos());
             write_uri(uri, json);
-            Toast.makeText(this, "exported " + tasks.get_tasks().size() + " tasks", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "exported " + tasks.get_tasks().size() + " tasks, " + todo_screen.get_todos().size() + " todos", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             Toast.makeText(this, "export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
