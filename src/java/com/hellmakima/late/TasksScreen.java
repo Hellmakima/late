@@ -18,8 +18,6 @@ import java.util.List;
  */
 public final class TasksScreen {
 
-    private static final int LATE_BG = Color.rgb(60, 20, 20);
-
     private final Context context;
     private final TaskManager tasks;
     private final Runnable on_change;
@@ -57,17 +55,12 @@ public final class TasksScreen {
         for (int i = current.size() - 1; i >= 0; i--) {
             final int index = i;
             Task task = current.get(i);
-            boolean due = task.is_due(now);
-            boolean late = task.is_late(now);
-            if (!due && !late) {
+            if (!task.is_due(now)) {
                 continue;
             }
 
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            if (late) {
-                row.setBackgroundColor(LATE_BG);
-            }
 
             TextView name = new TextView(context);
             name.setText(task.get_name());

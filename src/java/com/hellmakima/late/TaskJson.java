@@ -149,6 +149,7 @@ public final class TaskJson {
             }
         }
 
+        task.validate();
         return task;
     }
 }

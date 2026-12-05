@@ -168,6 +168,27 @@ public class Task {
         return task;
     }
 
+    void validate() {
+        if (interval == 0) {
+            throw new IllegalArgumentException("interval must be > 0");
+        }
+        if (frequency == Frequency.week && weekdays == null) {
+            throw new IllegalArgumentException("Weekdays required for weekly tasks");
+        }
+        if (frequency == Frequency.month && monthly_mode == null) {
+            throw new IllegalArgumentException("Monthly mode required for monthly tasks");
+        }
+        if (weekdays != null && frequency != Frequency.week) {
+            throw new IllegalArgumentException("Weekdays only valid for weekly tasks");
+        }
+        if (monthly_mode != null && frequency != Frequency.month) {
+            throw new IllegalArgumentException("Monthly mode only valid for monthly tasks");
+        }
+        if (weekdays != null && weekdays.isEmpty()) {
+            throw new IllegalArgumentException("Weekdays cannot be empty for weekly tasks");
+        }
+    }
+
     // ------------------------------------------------------------------
     // State transitions
     // ------------------------------------------------------------------
@@ -202,18 +223,10 @@ public class Task {
         return is_active && next_occurrence.isBefore(now) && now.isBefore(expiry);
     }
 
-    /** True when the due window expired less than 1 day ago. */
-    public boolean is_late(ZonedDateTime now) {
-        return is_active && !now.isBefore(expiry) && now.isBefore(expiry.plusDays(1));
-    }
-
-    /** Skip missed windows that expired more than 1 day ago. */
+    /** Skip expired windows without counting them as done. */
     public void catch_up(ZonedDateTime now) {
-        while (is_active && expiry.plusDays(1).isBefore(now)) {
-            next_occurrence = expiry;
-            expiry = generate_next_time(next_occurrence);
-            scheduled_count += 1;
-            update_active();
+        while (is_active && !now.isBefore(expiry)) {
+            advance_schedule();
         }
     }
 
