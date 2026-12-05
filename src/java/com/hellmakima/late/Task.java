@@ -223,6 +223,11 @@ public class Task {
         return is_active && next_occurrence.isBefore(now) && now.isBefore(expiry);
     }
 
+    /** True when the task is due and more than 1 day past its occurrence. */
+    public boolean is_late(ZonedDateTime now) {
+        return is_due(now) && now.isAfter(next_occurrence.plusDays(1));
+    }
+
     /** Skip expired windows without counting them as done. */
     public void catch_up(ZonedDateTime now) {
         while (is_active && !now.isBefore(expiry)) {

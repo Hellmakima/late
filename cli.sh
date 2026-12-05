@@ -23,6 +23,8 @@ javac -source 8 -target 8 -Xlint:-options -classpath "$JAR" -d "$OUT" \
     src/java/com/hellmakima/late/Schedule.java \
     src/java/com/hellmakima/late/Task.java \
     src/java/com/hellmakima/late/TaskJson.java \
+    src/java/com/hellmakima/late/Todo.java \
+    src/java/com/hellmakima/late/TodoJson.java \
     src/java/com/hellmakima/late/Storage.java \
     cli/com/hellmakima/late/CLI.java
 

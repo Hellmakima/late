@@ -66,3 +66,8 @@ apksigner sign \
     "$BUILD/aligned.apk"
 
 echo "built $BUILD/late.apk"
+
+if [ -d /storage/emulated/0/Download ]; then
+    cp -f "$BUILD/late.apk" /storage/emulated/0/Download/late.apk
+    echo "copied to /storage/emulated/0/Download/late.apk"
+fi

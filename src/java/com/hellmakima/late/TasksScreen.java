@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.time.ZonedDateTime;
@@ -18,10 +19,13 @@ import java.util.List;
  */
 public final class TasksScreen {
 
+    private static final int LATE_BG = Color.rgb(60, 20, 20);
+
     private final Context context;
     private final TaskManager tasks;
     private final Runnable on_change;
     private final LinearLayout root;
+    private final ScrollView scroll;
     private final LinearLayout task_list;
 
     public TasksScreen(Context context, TaskManager tasks, Runnable on_change) {
@@ -33,9 +37,15 @@ public final class TasksScreen {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.BOTTOM);
 
+        scroll = new ScrollView(context);
+        scroll.setFillViewport(true);
         task_list = new LinearLayout(context);
         task_list.setOrientation(LinearLayout.VERTICAL);
-        root.addView(task_list, row_params(ViewGroup.LayoutParams.MATCH_PARENT));
+        task_list.setGravity(Gravity.BOTTOM);
+        scroll.addView(task_list, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         reload();
     }
@@ -51,8 +61,7 @@ public final class TasksScreen {
 
         task_list.removeAllViews();
         List<Task> current = tasks.get_tasks();
-        // Bottom-up: first visible task sits at the bottom, later ones stack above it.
-        for (int i = current.size() - 1; i >= 0; i--) {
+        for (int i = 0; i < current.size(); i++) {
             final int index = i;
             Task task = current.get(i);
             if (!task.is_due(now)) {
@@ -61,6 +70,9 @@ public final class TasksScreen {
 
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
+            if (task.is_late(now)) {
+                row.setBackgroundColor(LATE_BG);
+            }
 
             TextView name = new TextView(context);
             name.setText(task.get_name());
@@ -86,6 +98,12 @@ public final class TasksScreen {
 
             task_list.addView(row, row_params(ViewGroup.LayoutParams.MATCH_PARENT));
         }
+        scroll.post(new Runnable() {
+            @Override
+            public void run() {
+                scroll.fullScroll(View.FOCUS_DOWN);
+            }
+        });
     }
 
     private static LinearLayout.LayoutParams row_params(int width) {
