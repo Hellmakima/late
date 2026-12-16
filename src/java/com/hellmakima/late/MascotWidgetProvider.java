@@ -25,6 +25,9 @@ public class MascotWidgetProvider extends AppWidgetProvider {
 
     private static final String ACTION_REFRESH = "com.hellmakima.late.WIDGET_REFRESH";
     private static final String TASKS_FILE = "tasks.json";
+    private static final String PREFS = "mascot_widget";
+    private static final String KEY_NEXT_AT = "next_at";
+    private static final long HOUR_MS = 60L * 60L * 1000L;
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] app_widget_ids) {
@@ -67,6 +70,68 @@ public class MascotWidgetProvider extends AppWidgetProvider {
             mgr.updateAppWidget(id, rv);
         }
         schedule_next(context);
+    }
+
+    private static void schedule_next(Context context) {
+        AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+        int[] ids = mgr.getAppWidgetIds(new ComponentName(context, MascotWidgetProvider.class));
+        if (ids == null || ids.length == 0) {
+            cancel(context);
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        long desired = compute_next_time(context, now);
+        long scheduled = get_scheduled(context);
+
+        // Only replace when there is no schedule or the new time is earlier.
+        if (scheduled > now && scheduled <= desired) {
+            return;
+        }
+        if (desired <= now) {
+            desired = now + 60_000L;
+        }
+
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) {
+            return;
+        }
+        PendingIntent pi = pending(context);
+        am.cancel(pi);
+        try {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, desired, pi);
+        } catch (Exception e) {
+            am.set(AlarmManager.RTC_WAKEUP, desired, pi);
+        }
+        set_scheduled(context, desired);
+    }
+
+    private static long compute_next_time(Context context, long now_ms) {
+        long next_hour = now_ms - (now_ms % HOUR_MS) + HOUR_MS;
+        long best = Long.MAX_VALUE;
+
+        try {
+            File file = new File(context.getFilesDir(), TASKS_FILE);
+            if (file.exists()) {
+                List<Task> tasks = Storage.load_tasks(file);
+                for (Task t : tasks) {
+                    if (t == null || !t.is_active || t.next_occurrence == null) {
+                        continue;
+                    }
+                    long at = t.next_occurrence.toInstant().toEpochMilli();
+                    if (at > now_ms && at < best) {
+                        best = at;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // No tasks / bad data: fall back to next hour.
+        }
+
+        if (best != Long.MAX_VALUE) {
+            return best;
+        }
+        return next_hour;
     }
 
     private static int count_pending_tasks(Context context) {
@@ -153,27 +218,12 @@ public class MascotWidgetProvider extends AppWidgetProvider {
         c.drawText(text, badge.centerX(), text_y, fg);
     }
 
-    private static void schedule_next(Context context) {
-        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (am == null) {
-            return;
-        }
-        long now = System.currentTimeMillis();
-        long next = now - (now % AlarmManager.INTERVAL_HOUR) + AlarmManager.INTERVAL_HOUR;
-        PendingIntent pi = pending(context);
-        am.cancel(pi);
-        try {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi);
-        } catch (Exception e) {
-            am.set(AlarmManager.RTC_WAKEUP, next, pi);
-        }
-    }
-
     private static void cancel(Context context) {
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (am != null) {
             am.cancel(pending(context));
         }
+        set_scheduled(context, 0);
     }
 
     private static PendingIntent pending(Context context) {
@@ -181,5 +231,13 @@ public class MascotWidgetProvider extends AppWidgetProvider {
         i.setAction(ACTION_REFRESH);
         return PendingIntent.getBroadcast(context, 2, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static long get_scheduled(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_NEXT_AT, 0);
+    }
+
+    private static void set_scheduled(Context context, long at) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY_NEXT_AT, at).apply();
     }
 }
