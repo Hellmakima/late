@@ -64,9 +64,15 @@ public class MascotWidgetProvider extends AppWidgetProvider {
         }
 
         Bitmap bmp = draw(context, count_pending_tasks(context));
+        PendingIntent open_app = PendingIntent.getActivity(
+                context,
+                0,
+                new Intent(context, MainActivity.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         for (int id : ids) {
             RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.mascot_widget);
             rv.setImageViewBitmap(R.id.mascot_image, bmp);
+            rv.setOnClickPendingIntent(R.id.mascot_image, open_app);
             mgr.updateAppWidget(id, rv);
         }
         schedule_next(context);
