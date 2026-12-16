@@ -223,9 +223,11 @@ public class Task {
         return is_active && next_occurrence.isBefore(now) && now.isBefore(expiry);
     }
 
-    /** True when the task is due and more than 1 day past its occurrence. */
+    /** True when the task is due and late (past 24h or on a different calendar day). */
     public boolean is_late(ZonedDateTime now) {
-        return is_due(now) && now.isAfter(next_occurrence.plusDays(1));
+        return is_due(now)
+                && (now.isAfter(next_occurrence.plusDays(1))
+                    || !now.toLocalDate().equals(next_occurrence.toLocalDate()));
     }
 
     /** Skip expired windows without counting them as done. */

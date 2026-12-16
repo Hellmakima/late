@@ -39,6 +39,7 @@ public final class TasksScreen {
 
         scroll = new ScrollView(context);
         scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
         task_list = new LinearLayout(context);
         task_list.setOrientation(LinearLayout.VERTICAL);
         task_list.setGravity(Gravity.BOTTOM);
@@ -56,9 +57,15 @@ public final class TasksScreen {
 
     /** Rebuild the rows, e.g. after an import changed the task list. */
     public void reload() {
+        reload(true);
+    }
+
+    /** Rebuild rows; optionally keep bottom-anchored scroll. */
+    public void reload(boolean scroll_to_bottom) {
         ZonedDateTime now = ZonedDateTime.now();
         tasks.catch_up(now);
 
+        final int old_y = scroll.getScrollY();
         task_list.removeAllViews();
         List<Task> current = tasks.get_tasks();
         for (int i = 0; i < current.size(); i++) {
@@ -79,20 +86,40 @@ public final class TasksScreen {
             name.setTextColor(Color.WHITE);
             Fonts.apply(name, context);
 
+            Button skip = new Button(context);
+            skip.setText("skip");
+            Fonts.apply(skip, context);
+            skip.setMinWidth(0);
+            skip.setMinimumWidth(0);
+            skip.setPadding(dp(8), dp(6), dp(8), dp(6));
+            skip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    tasks.skip(index);
+                    reload(false);
+                    on_change.run();
+                }
+            });
+
             Button done = new Button(context);
             done.setText("done");
             Fonts.apply(done, context);
+            done.setMinWidth(0);
+            done.setMinimumWidth(0);
+            done.setPadding(dp(8), dp(6), dp(8), dp(6));
             done.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     tasks.toggle(index);
-                    reload();
+                    reload(false);
                     on_change.run();
                 }
             });
 
             row.addView(name, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(skip, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             row.addView(done, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -101,9 +128,17 @@ public final class TasksScreen {
         scroll.post(new Runnable() {
             @Override
             public void run() {
-                scroll.fullScroll(View.FOCUS_DOWN);
+                if (scroll_to_bottom) {
+                    scroll.fullScroll(View.FOCUS_DOWN);
+                } else {
+                    scroll.scrollTo(0, old_y);
+                }
             }
         });
+    }
+
+    private int dp(int value) {
+        return (int) (value * context.getResources().getDisplayMetrics().density);
     }
 
     private static LinearLayout.LayoutParams row_params(int width) {

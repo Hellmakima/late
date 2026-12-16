@@ -47,8 +47,8 @@ public final class TodoScreen {
     private final ScrollView scroll;
     private final LinearLayout list;
     private final EditText input;
-    private final Button date_button;
-    private final Button send;
+    private final android.widget.ImageButton date_button;
+    private final android.widget.ImageButton send;
     private int editing_index = -1;
     private LocalDate planned_date;
 
@@ -71,6 +71,10 @@ public final class TodoScreen {
 
         LinearLayout bottom = new LinearLayout(context);
         bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setBaselineAligned(false);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        int bp = dp(6);
+        bottom.setPadding(bp, dp(6), bp, dp(8));
 
         input = new EditText(context);
         Fonts.apply(input, context);
@@ -78,12 +82,24 @@ public final class TodoScreen {
         input.setHintTextColor(Color.GRAY);
         input.setTextColor(Color.WHITE);
         input.setBackgroundColor(Color.rgb(30, 30, 30));
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
-        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setSingleLine(false);
+        input.setMinLines(1);
+        input.setGravity(Gravity.TOP | Gravity.START);
+        input.setVerticalScrollBarEnabled(true);
+        input.post(new Runnable() {
+            @Override
+            public void run() {
+                int line_h = input.getLineHeight();
+                input.setMaxHeight(Math.round(line_h * 3.5f)
+                        + input.getPaddingTop() + input.getPaddingBottom());
+            }
+        });
 
-        date_button = new Button(context);
-        date_button.setText("date");
-        Fonts.apply(date_button, context);
+        date_button = new android.widget.ImageButton(context);
+        date_button.setImageDrawable(new BookmarkDrawable(Color.WHITE));
+        date_button.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        style_icon_button(date_button);
         date_button.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -91,9 +107,10 @@ public final class TodoScreen {
             }
         });
 
-        send = new Button(context);
-        send.setText("->");
-        Fonts.apply(send, context);
+        send = new android.widget.ImageButton(context);
+        send.setImageDrawable(new SendDrawable(Color.WHITE));
+        send.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        style_icon_button(send);
         send.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -101,12 +118,14 @@ public final class TodoScreen {
             }
         });
 
-        bottom.addView(input, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        bottom.addView(date_button, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        bottom.addView(send, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams input_lp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        input_lp.setMarginEnd(dp(6));
+        bottom.addView(input, input_lp);
+        LinearLayout.LayoutParams date_lp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        date_lp.setMarginEnd(dp(6));
+        bottom.addView(date_button, date_lp);
+        bottom.addView(send, new LinearLayout.LayoutParams(dp(40), dp(40)));
         root.addView(bottom, row_params(ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
@@ -185,7 +204,6 @@ public final class TodoScreen {
                     @Override
                     public void onDateSet(DatePicker view, int year, int month, int day) {
                         planned_date = LocalDate.of(year, month + 1, day);
-                        date_button.setText(planned_date.toString());
                     }
                 },
                 base.getYear(),
@@ -196,7 +214,6 @@ public final class TodoScreen {
 
     private void clear_planned_date() {
         planned_date = null;
-        date_button.setText("date");
     }
 
     private void start_edit(int index) {
@@ -211,7 +228,6 @@ public final class TodoScreen {
         input.setText(todo.text);
         input.setSelection(input.getText().length());
         planned_date = todo.planned_date;
-        date_button.setText(planned_date == null ? "date" : planned_date.toString());
         input.requestFocus();
         InputMethodManager imm = (InputMethodManager)
                 context.getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -257,12 +273,15 @@ public final class TodoScreen {
                     public boolean onSingleTapConfirmed(MotionEvent e) {
                         if (name.getMaxLines() == 1) {
                             name.setSingleLine(false);
+                            name.setHorizontallyScrolling(false);
                             name.setMaxLines(Integer.MAX_VALUE);
                             name.setEllipsize(null);
                         } else {
+                            name.setMaxLines(1);
                             name.setSingleLine(true);
                             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
                         }
+                        name.requestLayout();
                         return true;
                     }
 
@@ -281,8 +300,11 @@ public final class TodoScreen {
         });
 
         Button check = new Button(context);
-        check.setText(todo.done ? "x" : "v");
+        check.setText(todo.done ? "undo" : "done");
         Fonts.apply(check, context);
+        check.setMinWidth(0);
+        check.setMinimumWidth(0);
+        check.setPadding(dp(8), dp(6), dp(8), dp(6));
         check.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -324,6 +346,87 @@ public final class TodoScreen {
 
     private static LinearLayout.LayoutParams row_params(int width) {
         return new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private static class BookmarkDrawable extends android.graphics.drawable.Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        BookmarkDrawable(int color) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setColor(color);
+            paint.setStrokeJoin(Paint.Join.MITER);
+            paint.setStrokeCap(Paint.Cap.SQUARE);
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect b = getBounds();
+            float bw = b.width();
+            float bh = b.height();
+            // SVG viewBox 120x140: M25 15 H95 V125 L60 95 L25 125 Z
+            float s = Math.min(bw / 120f, bh / 140f);
+            float ox = b.left + (bw - 120f * s) / 2f;
+            float oy = b.top + (bh - 140f * s) / 2f;
+            paint.setStrokeWidth(6f * s);
+            android.graphics.Path p = new android.graphics.Path();
+            p.moveTo(ox + 25f * s, oy + 15f * s);
+            p.lineTo(ox + 95f * s, oy + 15f * s);
+            p.lineTo(ox + 95f * s, oy + 125f * s);
+            p.lineTo(ox + 60f * s, oy + 95f * s);
+            p.lineTo(ox + 25f * s, oy + 125f * s);
+            p.close();
+            canvas.drawPath(p, paint);
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { paint.setColorFilter(cf); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
+    private static class SendDrawable extends android.graphics.drawable.Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        SendDrawable(int color) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setColor(color);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect b = getBounds();
+            float bw = b.width();
+            float bh = b.height();
+            // SVG viewBox 120x120
+            float s = Math.min(bw / 120f, bh / 120f);
+            float ox = b.left + (bw - 120f * s) / 2f;
+            float oy = b.top + (bh - 120f * s) / 2f;
+            paint.setStrokeWidth(6f * s);
+            android.graphics.Path p = new android.graphics.Path();
+            p.moveTo(ox + 15f * s, oy + 55f * s);
+            p.lineTo(ox + 105f * s, oy + 15f * s);
+            p.lineTo(ox + 75f * s, oy + 105f * s);
+            p.lineTo(ox + 57f * s, oy + 65f * s);
+            p.close();
+            canvas.drawPath(p, paint);
+            canvas.drawLine(ox + 57f * s, oy + 65f * s, ox + 105f * s, oy + 15f * s, paint);
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { paint.setColorFilter(cf); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
+    private void style_icon_button(android.widget.ImageButton b) {
+        b.setMinimumWidth(0);
+        b.setMinimumHeight(0);
+        b.setPadding(dp(8), dp(8), dp(8), dp(8));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(45, 45, 45));
+        bg.setCornerRadius(dp(4));
+        b.setBackground(bg);
+        b.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
     }
 
     private int dp(int value) {

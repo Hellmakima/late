@@ -69,6 +69,12 @@ public final class TaskManager {
         }
     }
 
+    public void skip(int i) {
+        if (i >= 0 && i < tasks.size()) {
+            tasks.get(i).advance_schedule();
+        }
+    }
+
     /** One done bit per task, for the SharedPreferences mask. */
     public int dump() {
         int out = 0;
