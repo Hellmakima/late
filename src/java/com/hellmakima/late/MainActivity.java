@@ -3,15 +3,12 @@ package com.hellmakima.late;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.ImageDecoder;
-import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.view.Gravity;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
@@ -91,9 +88,6 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.BLACK);
         int pad = dp(16);
         root.setPadding(pad, pad, pad, pad);
-
-        root.addView(gif_view(), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(120)));
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -192,6 +186,7 @@ public class MainActivity extends Activity {
     private void save_tasks() {
         try {
             Storage.unload_tasks(task_file(), tasks.get_tasks());
+            MascotWidgetProvider.request_refresh(this);
         } catch (Exception e) {
             Toast.makeText(this, "save failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
@@ -302,25 +297,6 @@ public class MainActivity extends Activity {
         } finally {
             out.close();
         }
-    }
-
-    private View gif_view() {
-        ImageView view = new ImageView(this);
-        view.setAdjustViewBounds(true);
-        view.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        try {
-            if (android.os.Build.VERSION.SDK_INT >= 28) {
-                ImageDecoder.Source src = ImageDecoder.createSource(getAssets(), "test.gif");
-                Drawable d = ImageDecoder.decodeDrawable(src);
-                view.setImageDrawable(d);
-                if (d instanceof android.graphics.drawable.AnimatedImageDrawable) {
-                    ((android.graphics.drawable.AnimatedImageDrawable) d).start();
-                }
-            }
-        } catch (Exception e) {
-            Toast.makeText(this, "gif failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-        }
-        return view;
     }
 
     private static LinearLayout.LayoutParams row_params(int width) {

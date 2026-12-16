@@ -22,14 +22,15 @@
         </activity>
 
         <receiver
-            android:name=".GifWidgetProvider"
+            android:name=".MascotWidgetProvider"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.hellmakima.late.WIDGET_REFRESH" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/gif_widget_info" />
+                android:resource="@xml/mascot_widget_info" />
         </receiver>
 
     </application>

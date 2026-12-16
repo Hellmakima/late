@@ -1,0 +1,180 @@
+package com.hellmakima.late;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.os.SystemClock;
+import android.widget.RemoteViews;
+
+import java.io.File;
+import java.io.InputStream;
+import java.util.List;
+
+public class MascotWidgetProvider extends AppWidgetProvider {
+
+    private static final String ACTION_REFRESH = "com.hellmakima.late.WIDGET_REFRESH";
+    private static final String TASKS_FILE = "tasks.json";
+
+    @Override
+    public void onUpdate(Context context, AppWidgetManager manager, int[] app_widget_ids) {
+        render(context);
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        super.onReceive(context, intent);
+        String action = intent == null ? null : intent.getAction();
+        if (ACTION_REFRESH.equals(action)
+                || Intent.ACTION_BOOT_COMPLETED.equals(action)
+                || Intent.ACTION_TIME_CHANGED.equals(action)
+                || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
+            render(context);
+        }
+    }
+
+    @Override
+    public void onDisabled(Context context) {
+        cancel(context);
+    }
+
+    public static void request_refresh(Context context) {
+        render(context);
+    }
+
+    private static void render(Context context) {
+        AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+        int[] ids = mgr.getAppWidgetIds(new ComponentName(context, MascotWidgetProvider.class));
+        if (ids == null || ids.length == 0) {
+            cancel(context);
+            return;
+        }
+
+        Bitmap bmp = draw(context, count_pending_tasks(context));
+        for (int id : ids) {
+            RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.mascot_widget);
+            rv.setImageViewBitmap(R.id.mascot_image, bmp);
+            mgr.updateAppWidget(id, rv);
+        }
+        schedule_next(context);
+    }
+
+    private static int count_pending_tasks(Context context) {
+        try {
+            File file = new File(context.getFilesDir(), TASKS_FILE);
+            if (!file.exists()) {
+                return 0;
+            }
+            List<Task> tasks = Storage.load_tasks(file);
+            int count = 0;
+            for (Task t : tasks) {
+                if (t.is_active) {
+                    count++;
+                }
+            }
+            return count;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private static Bitmap draw(Context context, int count) {
+        Bitmap src = load_mascot(context);
+        int size = 512;
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        c.drawColor(Color.BLACK);
+
+        if (src != null) {
+            float scale = Math.min((float) size / src.getWidth(), (float) size / src.getHeight());
+            float w = src.getWidth() * scale;
+            float h = src.getHeight() * scale;
+            float left = (size - w) / 2f;
+            float top = (size - h) / 2f;
+            c.drawBitmap(src, null, new RectF(left, top, left + w, top + h), null);
+        }
+
+        draw_count(c, size, count);
+        return out;
+    }
+
+    private static Bitmap load_mascot(Context context) {
+        try {
+            InputStream in = context.getAssets().open("mascot.jpg");
+            Bitmap bmp = BitmapFactory.decodeStream(in);
+            in.close();
+            return bmp;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static void draw_count(Canvas c, int size, int count) {
+        String text = String.valueOf(count);
+        float pad = size * 0.04f;
+        float badge_h = size * 0.22f;
+        float badge_w = Math.max(badge_h, badge_h * (0.55f + 0.28f * text.length()));
+        float left = size - badge_w - pad;
+        float top = pad;
+        RectF badge = new RectF(left, top, left + badge_w, top + badge_h);
+
+        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        bg.setColor(0xCC000000);
+        c.drawRoundRect(badge, badge_h / 2f, badge_h / 2f, bg);
+
+        Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setStrokeWidth(size * 0.01f);
+        stroke.setColor(Color.WHITE);
+        c.drawRoundRect(badge, badge_h / 2f, badge_h / 2f, stroke);
+
+        Paint fg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fg.setColor(Color.WHITE);
+        fg.setTextAlign(Paint.Align.CENTER);
+        fg.setTypeface(Typeface.MONOSPACE);
+        fg.setTextSize(badge_h * 0.62f);
+        Paint.FontMetrics fm = fg.getFontMetrics();
+        float text_y = badge.centerY() - (fm.ascent + fm.descent) / 2f;
+        c.drawText(text, badge.centerX(), text_y, fg);
+    }
+
+    private static void schedule_next(Context context) {
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long next = now - (now % AlarmManager.INTERVAL_HOUR) + AlarmManager.INTERVAL_HOUR;
+        PendingIntent pi = pending(context);
+        am.cancel(pi);
+        try {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi);
+        } catch (Exception e) {
+            am.set(AlarmManager.RTC_WAKEUP, next, pi);
+        }
+    }
+
+    private static void cancel(Context context) {
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am != null) {
+            am.cancel(pending(context));
+        }
+    }
+
+    private static PendingIntent pending(Context context) {
+        Intent i = new Intent(context, MascotWidgetProvider.class);
+        i.setAction(ACTION_REFRESH);
+        return PendingIntent.getBroadcast(context, 2, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+}

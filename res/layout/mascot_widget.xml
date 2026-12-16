@@ -4,9 +4,9 @@
     android:layout_height="match_parent"
     android:background="#000000">
     <ImageView
-        android:id="@+id/gif_image"
+        android:id="@+id/mascot_image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitCenter"
-        android:contentDescription="gif" />
+        android:contentDescription="mascot" />
 </FrameLayout>
