@@ -262,7 +262,7 @@ public final class TodoScreen {
         final TextView name = new TextView(context);
         Fonts.apply(name, context);
         name.setText(todo.text);
-        name.setTextColor(group_color(todo));
+        name.setTextColor(group_color(index));
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         apply_done_style(name, todo.done);
@@ -334,14 +334,20 @@ public final class TodoScreen {
         }
     }
 
-    /** Same creation-minute bucket => same color. */
-    private int group_color(Todo todo) {
+    /** Same color when within 10 minutes of previous todo; edits keep created_at. */
+    private int group_color(int index) {
+        Todo todo = todos.get(index);
         if (todo.done) {
             return Color.GRAY;
         }
-        long bucket = todo.created_at / 60000L;
-        int idx = (int) Math.abs(bucket % GROUP_COLORS.length);
-        return GROUP_COLORS[idx];
+        int group = 0;
+        for (int i = 1; i <= index; i++) {
+            long diff = Math.abs(todos.get(i).created_at - todos.get(i - 1).created_at);
+            if (diff > 10L * 60L * 1000L) {
+                group++;
+            }
+        }
+        return GROUP_COLORS[group % GROUP_COLORS.length];
     }
 
     private static LinearLayout.LayoutParams row_params(int width) {
