@@ -291,7 +291,7 @@ public final class TodoScreen {
                             name.setHorizontallyScrolling(false);
                             name.setMaxLines(Integer.MAX_VALUE);
                             name.setEllipsize(null);
-                            name.setPadding(0, 0, dp(6), 0);
+                            name.setPadding(0, 0, dp(6), name.getLineHeight());
                         } else {
                             name.setMaxLines(1);
                             name.setSingleLine(true);
