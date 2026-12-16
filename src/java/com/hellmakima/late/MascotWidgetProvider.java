@@ -171,7 +171,7 @@ public class MascotWidgetProvider extends AppWidgetProvider {
         int size = 512;
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
-        c.drawColor(Color.BLACK);
+        c.drawColor(Color.TRANSPARENT);
 
         if (src != null) {
             float scale = Math.min((float) size / src.getWidth(), (float) size / src.getHeight());
@@ -188,7 +188,7 @@ public class MascotWidgetProvider extends AppWidgetProvider {
 
     private static Bitmap load_mascot(Context context) {
         try {
-            InputStream in = context.getAssets().open("mascot.jpg");
+            InputStream in = context.getAssets().open("mascot.png");
             Bitmap bmp = BitmapFactory.decodeStream(in);
             in.close();
             return bmp;
