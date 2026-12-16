@@ -161,6 +161,21 @@ public final class TodoScreen {
             rebuild();
             on_change.run();
         }
+        focus_input();
+    }
+
+    private void focus_input() {
+        input.post(new Runnable() {
+            @Override
+            public void run() {
+                input.requestFocus();
+                InputMethodManager imm = (InputMethodManager)
+                        context.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
+                }
+            }
+        });
     }
 
     private void submit() {
