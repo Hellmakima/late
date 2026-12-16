@@ -14,11 +14,11 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
-import android.os.SystemClock;
 import android.widget.RemoteViews;
 
 import java.io.File;
 import java.io.InputStream;
+import java.time.ZonedDateTime;
 import java.util.List;
 
 public class MascotWidgetProvider extends AppWidgetProvider {
@@ -76,9 +76,14 @@ public class MascotWidgetProvider extends AppWidgetProvider {
                 return 0;
             }
             List<Task> tasks = Storage.load_tasks(file);
+            TaskManager tm = new TaskManager();
+            tm.replace_tasks(tasks);
+            ZonedDateTime now = ZonedDateTime.now();
+            tm.catch_up(now);
+
             int count = 0;
-            for (Task t : tasks) {
-                if (t.is_active) {
+            for (Task t : tm.get_tasks()) {
+                if (t.is_due(now)) {
                     count++;
                 }
             }
@@ -121,20 +126,20 @@ public class MascotWidgetProvider extends AppWidgetProvider {
 
     private static void draw_count(Canvas c, int size, int count) {
         String text = String.valueOf(count);
-        float pad = size * 0.04f;
-        float badge_h = size * 0.22f;
-        float badge_w = Math.max(badge_h, badge_h * (0.55f + 0.28f * text.length()));
+        float pad = size * 0.03f;
+        float badge_h = size * 0.13f;
+        float badge_w = Math.max(badge_h, badge_h * (0.55f + 0.22f * text.length()));
         float left = size - badge_w - pad;
         float top = pad;
         RectF badge = new RectF(left, top, left + badge_w, top + badge_h);
 
         Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bg.setColor(0xCC000000);
+        bg.setColor(0xB3000000);
         c.drawRoundRect(badge, badge_h / 2f, badge_h / 2f, bg);
 
         Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
         stroke.setStyle(Paint.Style.STROKE);
-        stroke.setStrokeWidth(size * 0.01f);
+        stroke.setStrokeWidth(size * 0.006f);
         stroke.setColor(Color.WHITE);
         c.drawRoundRect(badge, badge_h / 2f, badge_h / 2f, stroke);
 
@@ -142,7 +147,7 @@ public class MascotWidgetProvider extends AppWidgetProvider {
         fg.setColor(Color.WHITE);
         fg.setTextAlign(Paint.Align.CENTER);
         fg.setTypeface(Typeface.MONOSPACE);
-        fg.setTextSize(badge_h * 0.62f);
+        fg.setTextSize(badge_h * 0.58f);
         Paint.FontMetrics fm = fg.getFontMetrics();
         float text_y = badge.centerY() - (fm.ascent + fm.descent) / 2f;
         c.drawText(text, badge.centerX(), text_y, fg);
