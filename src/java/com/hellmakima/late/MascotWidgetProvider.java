@@ -84,12 +84,12 @@ public class MascotWidgetProvider extends AppWidgetProvider {
         long desired = compute_next_time(context, now);
         long scheduled = get_scheduled(context);
 
-        // Only replace when there is no schedule or the new time is earlier.
+        // One alarm only: replace when missing/expired, or when new time is earlier.
         if (scheduled > now && scheduled <= desired) {
             return;
         }
         if (desired <= now) {
-            desired = now + 60_000L;
+            desired = next_hour(now);
         }
 
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
@@ -107,14 +107,18 @@ public class MascotWidgetProvider extends AppWidgetProvider {
     }
 
     private static long compute_next_time(Context context, long now_ms) {
-        long next_hour = now_ms - (now_ms % HOUR_MS) + HOUR_MS;
+        long next = next_hour(now_ms);
         long best = Long.MAX_VALUE;
 
         try {
             File file = new File(context.getFilesDir(), TASKS_FILE);
             if (file.exists()) {
                 List<Task> tasks = Storage.load_tasks(file);
-                for (Task t : tasks) {
+                TaskManager tm = new TaskManager();
+                tm.replace_tasks(tasks);
+                tm.catch_up(ZonedDateTime.now());
+
+                for (Task t : tm.get_tasks()) {
                     if (t == null || !t.is_active || t.next_occurrence == null) {
                         continue;
                     }
@@ -131,7 +135,11 @@ public class MascotWidgetProvider extends AppWidgetProvider {
         if (best != Long.MAX_VALUE) {
             return best;
         }
-        return next_hour;
+        return next;
+    }
+
+    private static long next_hour(long now_ms) {
+        return now_ms - (now_ms % HOUR_MS) + HOUR_MS;
     }
 
     private static int count_pending_tasks(Context context) {
