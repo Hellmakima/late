@@ -291,10 +291,12 @@ public final class TodoScreen {
                             name.setHorizontallyScrolling(false);
                             name.setMaxLines(Integer.MAX_VALUE);
                             name.setEllipsize(null);
+                            name.setPadding(0, 0, dp(6), 0);
                         } else {
                             name.setMaxLines(1);
                             name.setSingleLine(true);
                             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                            name.setPadding(0, 0, 0, 0);
                         }
                         name.requestLayout();
                         return true;
