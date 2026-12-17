@@ -22,6 +22,8 @@ javac -source 8 -target 8 -Xlint:-options -classpath "$JAR" -d "$OUT" \
     src/java/com/hellmakima/late/End.java \
     src/java/com/hellmakima/late/Schedule.java \
     src/java/com/hellmakima/late/Task.java \
+    src/java/com/hellmakima/late/TaskManager.java \
+    src/java/com/hellmakima/late/WidgetLogic.java \
     src/java/com/hellmakima/late/TaskJson.java \
     test/com/hellmakima/late/TaskScheduleTest.java
 

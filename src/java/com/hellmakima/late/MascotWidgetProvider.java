@@ -19,6 +19,7 @@ import android.widget.RemoteViews;
 import java.io.File;
 import java.io.InputStream;
 import java.time.ZonedDateTime;
+import java.util.Collections;
 import java.util.List;
 
 public class MascotWidgetProvider extends AppWidgetProvider {
@@ -27,7 +28,6 @@ public class MascotWidgetProvider extends AppWidgetProvider {
     private static final String TASKS_FILE = "tasks.json";
     private static final String PREFS = "mascot_widget";
     private static final String KEY_NEXT_AT = "next_at";
-    private static final long HOUR_MS = 60L * 60L * 1000L;
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] app_widget_ids) {
@@ -63,7 +63,9 @@ public class MascotWidgetProvider extends AppWidgetProvider {
             return;
         }
 
-        Bitmap bmp = draw(context, count_pending_tasks(context));
+        ZonedDateTime now = ZonedDateTime.now();
+        List<Task> tasks = load_tasks(context);
+        Bitmap bmp = draw(context, WidgetLogic.count_pending_tasks(tasks, now));
         PendingIntent open_app = PendingIntent.getActivity(
                 context,
                 0,
@@ -75,10 +77,10 @@ public class MascotWidgetProvider extends AppWidgetProvider {
             rv.setOnClickPendingIntent(R.id.mascot_image, open_app);
             mgr.updateAppWidget(id, rv);
         }
-        schedule_next(context);
+        schedule_next(context, tasks, now);
     }
 
-    private static void schedule_next(Context context) {
+    private static void schedule_next(Context context, List<Task> tasks, ZonedDateTime now) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(context);
         int[] ids = mgr.getAppWidgetIds(new ComponentName(context, MascotWidgetProvider.class));
         if (ids == null || ids.length == 0) {
@@ -86,17 +88,15 @@ public class MascotWidgetProvider extends AppWidgetProvider {
             return;
         }
 
-        long now = System.currentTimeMillis();
-        long desired = compute_next_time(context, now);
+        long now_ms = now.toInstant().toEpochMilli();
+        long desired = WidgetLogic.next_update_at(tasks, now);
         long scheduled = get_scheduled(context);
 
         // One alarm only: replace when missing/expired, or when new time is earlier.
-        if (scheduled > now && scheduled <= desired) {
+        if (WidgetLogic.should_keep_existing(now_ms, scheduled, desired)) {
             return;
         }
-        if (desired <= now) {
-            desired = next_hour(now);
-        }
+        desired = WidgetLogic.normalize_desired(now_ms, desired);
 
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (am == null) {
@@ -112,63 +112,15 @@ public class MascotWidgetProvider extends AppWidgetProvider {
         set_scheduled(context, desired);
     }
 
-    private static long compute_next_time(Context context, long now_ms) {
-        long next = next_hour(now_ms);
-        long best = Long.MAX_VALUE;
-
-        try {
-            File file = new File(context.getFilesDir(), TASKS_FILE);
-            if (file.exists()) {
-                List<Task> tasks = Storage.load_tasks(file);
-                TaskManager tm = new TaskManager();
-                tm.replace_tasks(tasks);
-                tm.catch_up(ZonedDateTime.now());
-
-                for (Task t : tm.get_tasks()) {
-                    if (t == null || !t.is_active || t.next_occurrence == null) {
-                        continue;
-                    }
-                    long at = t.next_occurrence.toInstant().toEpochMilli();
-                    if (at > now_ms && at < best) {
-                        best = at;
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-            // No tasks / bad data: fall back to next hour.
-        }
-
-        if (best != Long.MAX_VALUE) {
-            return best;
-        }
-        return next;
-    }
-
-    private static long next_hour(long now_ms) {
-        return now_ms - (now_ms % HOUR_MS) + HOUR_MS;
-    }
-
-    private static int count_pending_tasks(Context context) {
+    private static List<Task> load_tasks(Context context) {
         try {
             File file = new File(context.getFilesDir(), TASKS_FILE);
             if (!file.exists()) {
-                return 0;
+                return Collections.emptyList();
             }
-            List<Task> tasks = Storage.load_tasks(file);
-            TaskManager tm = new TaskManager();
-            tm.replace_tasks(tasks);
-            ZonedDateTime now = ZonedDateTime.now();
-            tm.catch_up(now);
-
-            int count = 0;
-            for (Task t : tm.get_tasks()) {
-                if (t.is_due(now)) {
-                    count++;
-                }
-            }
-            return count;
+            return Storage.load_tasks(file);
         } catch (Exception e) {
-            return 0;
+            return Collections.emptyList();
         }
     }
 

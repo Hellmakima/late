@@ -46,6 +46,7 @@ public final class TaskScheduleTest {
         date_end_cases();
         validation_cases();
         json_cases();
+        widget_cases();
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");
@@ -760,6 +761,66 @@ public final class TaskScheduleTest {
     // JSON
     // ------------------------------------------------------------------
 
+
+    // ------------------------------------------------------------------
+    // Widget logic
+    // ------------------------------------------------------------------
+
+    private static void widget_cases() {
+        ZonedDateTime now = at(2027, 1, 1, 10, 30);
+        long now_ms = now.toInstant().toEpochMilli();
+
+        // No tasks: next update is next hour boundary.
+        expect_long("widget: next hour when no tasks",
+                WidgetLogic.next_update_at(Collections.<Task>emptyList(), now),
+                at(2027, 1, 1, 11, 0).toInstant().toEpochMilli());
+        expect_long("widget: next hour helper",
+                WidgetLogic.next_hour(now_ms),
+                at(2027, 1, 1, 11, 0).toInstant().toEpochMilli());
+
+        // Earliest future due task wins.
+        Task later = Task.create("later", null, null, at(2027, 1, 1, 12, 0), null, 1,
+                Frequency.day, null, null, null, at(2027, 1, 1, 0, 0));
+        Task soon = Task.create("soon", null, null, at(2027, 1, 1, 10, 45), null, 1,
+                Frequency.day, null, null, null, at(2027, 1, 1, 0, 0));
+        expect_long("widget: picks earliest future due",
+                WidgetLogic.next_update_at(Arrays.asList(later, soon), now),
+                at(2027, 1, 1, 10, 45).toInstant().toEpochMilli());
+
+        // Due-now task has next_occurrence in the past; fall back to next hour.
+        Task due_now = Task.create("due", null, null, at(2027, 1, 1, 9, 0), null, 1,
+                Frequency.day, null, null, null, at(2027, 1, 1, 0, 0));
+        expect_long("widget: due now falls back to next hour",
+                WidgetLogic.next_update_at(Collections.singletonList(due_now), now),
+                at(2027, 1, 1, 11, 0).toInstant().toEpochMilli());
+
+        // Inactive task ignored.
+        Task inactive = Task.create("inactive", null, Boolean.FALSE, at(2027, 1, 1, 10, 45), null, 1,
+                Frequency.day, null, null, null, at(2027, 1, 1, 0, 0));
+        expect_long("widget: inactive ignored",
+                WidgetLogic.next_update_at(Collections.singletonList(inactive), now),
+                at(2027, 1, 1, 11, 0).toInstant().toEpochMilli());
+
+        // Due count matches homepage logic (catch_up + is_due).
+        Task due = Task.create("due", null, null, at(2027, 1, 1, 9, 0), null, 1,
+                Frequency.day, null, null, null, at(2027, 1, 1, 0, 0));
+        Task future = Task.create("future", null, null, at(2027, 1, 1, 12, 0), null, 1,
+                Frequency.day, null, null, null, at(2027, 1, 1, 0, 0));
+        Task off = Task.create("off", null, Boolean.FALSE, at(2027, 1, 1, 9, 0), null, 1,
+                Frequency.day, null, null, null, at(2027, 1, 1, 0, 0));
+        expect_int("widget: count due tasks",
+                WidgetLogic.count_pending_tasks(Arrays.asList(due, future, off), now),
+                1);
+
+        // Reschedule rule: keep only when existing is future and not later than desired.
+        expect_true("widget: keep earlier existing", WidgetLogic.should_keep_existing(1000, 1500, 2000));
+        expect_true("widget: keep equal existing", WidgetLogic.should_keep_existing(1000, 2000, 2000));
+        expect_false("widget: replace when desired earlier", WidgetLogic.should_keep_existing(1000, 3000, 2000));
+        expect_false("widget: replace when missing", WidgetLogic.should_keep_existing(1000, 0, 2000));
+        expect_false("widget: replace when expired", WidgetLogic.should_keep_existing(3000, 2000, 4000));
+        expect_long("widget: normalize desired in past", WidgetLogic.normalize_desired(now_ms, now_ms - 1), at(2027, 1, 1, 11, 0).toInstant().toEpochMilli());
+        expect_long("widget: normalize desired future", WidgetLogic.normalize_desired(now_ms, now_ms + 5000), now_ms + 5000);
+    }
     private static void json_cases() {
         // Checks: a monthly week task with an end count survives a JSON round trip.
         // Input: last Friday monthly task, complete_count 2, end count 5.
@@ -833,6 +894,46 @@ public final class TaskScheduleTest {
             System.out.println("FAIL " + name + ": no exception");
         } catch (IllegalArgumentException e) {
             check(name, message, e.getMessage());
+        }
+    }
+
+    private static void expect_true(String name, boolean actual) {
+        if (actual) {
+            passed++;
+            System.out.println("PASS  " + name);
+        } else {
+            failed++;
+            System.out.println("FAIL  " + name);
+            System.out.println("  expected: true");
+            System.out.println("  actual:   false");
+        }
+    }
+
+    private static void expect_false(String name, boolean actual) {
+        expect_true(name, !actual);
+    }
+
+    private static void expect_long(String name, long actual, long expected) {
+        if (actual == expected) {
+            passed++;
+            System.out.println("PASS  " + name);
+        } else {
+            failed++;
+            System.out.println("FAIL  " + name);
+            System.out.println("  expected: " + expected);
+            System.out.println("  actual:   " + actual);
+        }
+    }
+
+    private static void expect_int(String name, int actual, int expected) {
+        if (actual == expected) {
+            passed++;
+            System.out.println("PASS  " + name);
+        } else {
+            failed++;
+            System.out.println("FAIL  " + name);
+            System.out.println("  expected: " + expected);
+            System.out.println("  actual:   " + actual);
         }
     }
 
