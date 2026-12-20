@@ -41,10 +41,7 @@ Install (no adb): copy apk to `/storage/emulated/0/Download/` and `termux-open`.
 pyftsubset <full-font.ttf> --output-file=assets/fonts/JetBrainsMonoNerdFont-Regular.ttf --unicodes="U+0020-007E,U+2190-2193,U+276F" --layout-features='kern,liga,calt'
 ```
 
-Current set: basic Latin + `←↑↓→` + `❯`. Keep baseline, append codepoints as needed.
-
 ## Data notes
 
-- Old data not compatible: `Tasks.json` is old Rust/serde format; `tasks.json` is old Python format.
 - Backup import accepts combined `{"tasks":[...],"todos":[...]}` or a bare task array (old format).
 

@@ -2,45 +2,63 @@
 
 ## Project structure
 
-late/
-|
-+-- build.sh
-+-- cli.sh
-+-- test.sh
-+-- AndroidManifest.xml
-|
-+-- src/
-|   +-- java/
-|       +-- com/hellmakima/late/
-|           +-- MainActivity.java
-|           +-- TasksScreen.java
-|           +-- TodoScreen.java
-|           +-- Todo.java
-|           +-- Frequency.java
-|           +-- Week.java
-|           +-- MonthlyMode.java
-|           +-- End.java
-|           +-- Schedule.java
-|           +-- Task.java
-|           +-- TaskJson.java
-|           +-- Storage.java
-|           +-- TaskManager.java
-|
-+-- cli/
-|   +-- com/hellmakima/late/
-|       +-- CLI.java
-|
-+-- test/
-|   +-- com/hellmakima/late/
-|       +-- TaskScheduleTest.java
-|
-+-- build/
-    +-- classes/
-    +-- dex/
-    +-- cli/
-    +-- unsigned.apk
-    +-- aligned.apk
-    +-- late.apk
+ late
+├──  AGENTS.md
+├── 󰗀 AndroidManifest.plain.xml
+├── 󰗀 AndroidManifest.widget.xml
+├──  assets
+│   └──  fonts
+│       ├──  JetBrainsMonoNerdFont-Regular.ttf
+│       └──  OFL-JetBrainsMono.txt
+├──  assets-widget
+│   └──  mascot.png
+├──  build
+│   ├──  plain
+│   └──  widget
+├──  build.sh
+├──  cli
+│   └──  com
+│       └──  hellmakima
+│           └──  late
+│               └──  CLI.java
+├──  cli.sh
+├──  plan.md
+├── 󰂺 README.md
+├──  res
+│   ├──  layout
+│   │   └── 󰗀 mascot_widget.xml
+│   └──  xml
+│       └── 󰗀 mascot_widget_info.xml
+├──  sample-backup.json
+├── 󰣞 src
+│   └──  java
+│       └──  com
+│           └──  hellmakima
+│               └──  late
+│                   ├──  BackupJson.java
+│                   ├──  End.java
+│                   ├──  Fonts.java
+│                   ├──  Frequency.java
+│                   ├──  MainActivity.java
+│                   ├──  MascotWidgetProvider.java
+│                   ├──  MonthlyMode.java
+│                   ├──  Schedule.java
+│                   ├──  Storage.java
+│                   ├──  Task.java
+│                   ├──  TaskJson.java
+│                   ├──  TaskManager.java
+│                   ├──  TasksScreen.java
+│                   ├──  Todo.java
+│                   ├──  TodoJson.java
+│                   ├──  TodoScreen.java
+│                   ├──  Week.java
+│                   └──  WidgetLogic.java
+├──  test
+│   └──  com
+│       └──  hellmakima
+│           └──  late
+│               └──  TaskScheduleTest.java
+└──  test.sh
 
 ## Responsibilities
 
@@ -135,3 +153,53 @@ exists.
 - The task JSON file is the backup and import format.
 - The CLI is a host-only tool for testing and backups; it is not in the APK.
 - Old Rust/serde and Python data files are not migrated.
+
+## Mascot schedule
+
+```python
+count = get_pending_task_count()
+season = get_season() # summer, winter, monsoon, fall, spring.
+weekend = is_weekend() # Saturday, Sunday
+0000 - 0400 or 2230 - 2300: 'curled up under blanket', 'pillow hug', 'bedside_view_facing_towards','bedside_view_facing_away', 'asleep_closeup') # (3 images)
+0400 - 0600: 'early_ibadah' # reading dim light / moon light. quran, salah, tasbeeh, (3 images)
+0600 - 0700: 'morning_activities' # walk in park, cycling, cooking breakfast, reading, opening curtains, watching sunrise, sitting by window, feeding birds, watering plants
+0700 - 0800: 'morning_activities2' # watching sunrise, sitting by window, feeding birds, watering plants
+0800 - 0830: 'breakfast' # eating breakfast (chai, eggs, toast, sandwich, coffee), feeding breakfast POV
+0830 - 0900: 'getting_ready', 'foggy_bathroom_glass', 'lipstick_closeup', 'braiding_hair', 'picking_dress_in_bath-robe') # etc (6-7 images)
+0830 - 1000: 'reading, being productive'
+1200 - 1300: 'working_at_desk', 'planning_day', 'drinking_coffee', 'checking_tasks')
+1300 - 1330: 'having_lunch', 'reading', 'working', 'taking_a_break')
+1700 - 1715: 'eating biscuits', 'reading mange'
+1715 -
+
+
+images = get_image_desc()
+set_image(random.choice([image for image in images])
+
+```
+Raining - Watching rain through window, holding warm mug, sitting wrapped in blanket
+Hot weather - Tying hair up, drinking cold water, using handheld fan
+Cold weather - Wearing oversized sweater, warming hands around mug, wrapped in blanket
+Weekend - Sleeping in, baking, shopping, movie night, lazy breakfast
+randomly on free time - bunny outfit, shopping, relaxing in bathtub,
+Different outfits, hairstyles, accessories.
+
+
+## Todos
+
+- Write tests for widget scheduling algorithm.
+- Widget assets and logic
+- multiple `desc` to pick one at random.
+
+## CLI interface for app (Not implemented)
+The main alternative you're missing is Android ContentProvider — expose selected data from your app's private/shared storage through content URIs, allowing other apps to read or write without exposing the storage itself. Another option is a bound Service (AIDL), which allows direct inter-app communication through IPC rather than file sharing.
+
+- ContentProvider is probably your best fit for data access.
+- Bound Service + Messenger is simpler than AIDL for command/request-response communication.
+- BroadcastReceiver + Intent is another lightweight option for sending small messages/events, though not ideal for bulk data.
+with this I intend to
+- get current tasks
+- allow an agent to read/edit/update/delete tasks
+- get current todos
+- add new todos
+all with CLI
